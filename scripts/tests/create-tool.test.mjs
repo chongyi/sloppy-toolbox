@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { promisify } from 'node:util'
-import { readTool } from '../../packages/plugin-build-kit/src/registry.mjs'
+import { readTool, registry } from '../../packages/plugin-build-kit/src/registry.mjs'
 import { createTool } from '../create-tool.mjs'
 
 async function fixture(t) {
@@ -24,7 +24,7 @@ test('CLI creates a bilingual single-page package discoverable by the build kit'
   const directory = join(root, 'tools/json-viewer')
   const { manifest, base } = readTool(directory)
   assert.equal(base, '/plugins/json-viewer/1.0.0/')
-  assert.equal(manifest.apiVersion, 2)
+  assert.equal(JSON.parse(await readFile(join(directory, 'tool.json'), 'utf8')).apiVersion, 1)
   assert.deepEqual(manifest.name, { 'zh-CN': 'JSON 查看器', en: 'JSON "Viewer"' })
   assert.deepEqual(manifest.category, [])
   assert.equal(manifest.pages, undefined)
@@ -37,6 +37,22 @@ test('CLI creates a bilingual single-page package discoverable by the build kit'
   const page = await readFile(join(directory, 'src/plugin.tsx'), 'utf8')
   assert.match(page, /title=\{tool\.name\[locale\]\}/)
   assert.match(page, /export default defineTool\(Page\)/)
+})
+
+test('registration defaults to API v1 independently of the tool release version', async t => {
+  const directory = await fixture(t)
+  const file = join(directory, 'tool.json')
+  const manifest = { id: 'unit-converter', version: '1.7.2' }
+  await writeFile(file, JSON.stringify(manifest))
+  const [entry] = registry([readTool(directory)]).tools
+  assert.equal(entry.apiVersion, 1)
+  assert.equal(entry.version, manifest.version)
+  assert.equal(entry.entry, '/plugins/unit-converter/1.7.2/remoteEntry.js')
+
+  for (const apiVersion of [99, null, '1']) {
+    await writeFile(file, JSON.stringify({ ...manifest, apiVersion }))
+    assert.throws(() => readTool(directory), /Unsupported apiVersion/)
+  }
 })
 
 test('invalid IDs and existing tools are left untouched', async t => {

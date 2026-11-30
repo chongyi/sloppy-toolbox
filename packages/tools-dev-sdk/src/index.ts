@@ -1,8 +1,10 @@
 import { useSyncExternalStore, type ComponentType } from 'react'
 import type { ToolRoute } from './router'
 import type { ToolStateScope } from './state'
+import type { HostUI } from './feedback'
 
-export { ToolProvider, useToolHost, useToolLocale } from './context'
+export { HostUIProvider, ToolProvider, useHostUI, useToolHost, useToolLocale } from './context'
+export type * from './feedback'
 export { createToolI18n } from './i18n'
 export {
   Link, NavLink, Outlet, ToolRouter,
@@ -11,11 +13,11 @@ export {
 } from './router'
 export { createToolStateRegistry, useToolState, type ToolStateScope, type ToolStateCell } from './state'
 
-/** 新工具使用的协议版本。宿主也能加载已发布的 v1 插件。 */
-export const API_VERSION = 2
+/** 内部开发使用的工具协议，覆盖路由、状态和宿主反馈服务。 */
+export const API_VERSION = 1
 
-export function supportsToolApi(version: number): boolean {
-  return version === 1 || version === API_VERSION
+export function supportsToolApi(version: number = API_VERSION): boolean {
+  return version === API_VERSION
 }
 
 export type Locale = 'zh-CN' | 'en'
@@ -34,7 +36,8 @@ export interface ToolManifest {
   id: string
   /** 工具自身的发布版本，用于定位该版本的插件资源。 */
   version: string
-  apiVersion: number
+  /** 省略时使用 v1。 */
+  apiVersion?: number
   name: Localized
   description: Localized
   keywords?: string[]
@@ -68,6 +71,7 @@ export interface HostState {
 
 /** 宿主传给插件的能力，用于读取共享状态、修改偏好和导航。 */
 export interface HostAPI {
+  readonly ui: HostUI
   /** 读取当前快照。状态未变化时应返回同一对象，供 React 比较。 */
   getSnapshot(): HostState
   /** 状态更新时通知监听器，并返回取消本次订阅的函数。 */
@@ -102,7 +106,7 @@ export type ToolPlugin = (
   activate?(host: ToolHostAPI): void | (() => void)
 }
 
-/** 单页可直接传页面组件；多页可声明路由树。兼容 v1 的 pages 入口。 */
+/** 单页可直接传组件，多页工具可以使用路由树或路径到组件的映射。 */
 export function defineTool(definition: ToolPlugin | ComponentType<ToolPageProps>): ToolPlugin {
   if ('pages' in definition || 'routes' in definition) return definition
   return { routes: [{ index: true, Component: definition }] }

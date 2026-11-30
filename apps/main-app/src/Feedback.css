@@ -1,0 +1,113 @@
+.feedback-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(8 15 30 / 48%);
+}
+
+.feedback-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  width: min(29rem, calc(100vw - 2rem));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--popover-foreground);
+  background: var(--popover);
+  box-shadow: 0 16px 60px rgb(0 0 0 / 20%);
+}
+
+.feedback-panel {
+  display: grid;
+  gap: var(--space-group);
+  padding: var(--space-panel);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+}
+
+.feedback-heading,
+.feedback-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-control);
+}
+.feedback-heading {
+  justify-content: space-between;
+}
+.feedback-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.feedback-description {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+.feedback-field {
+  display: grid;
+  gap: var(--space-control);
+  margin-bottom: var(--space-group);
+  font-size: 0.875rem;
+}
+.feedback-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.feedback-toasts {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 10000;
+  display: grid;
+  width: min(22rem, calc(100vw - 2rem));
+  max-height: 60dvh;
+  overflow-y: auto;
+  gap: var(--space-control);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feedback-toast {
+  display: flex;
+  gap: var(--space-control);
+  align-items: center;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 3px 16px rgb(0 0 0 / 12%);
+  font-size: 0.875rem;
+}
+.feedback-toast-icon {
+  flex: none;
+  color: var(--primary);
+}
+.feedback-toast [data-slot='button'] {
+  margin-left: auto;
+  flex: none;
+}
+.feedback-toast[data-type='success'] .feedback-toast-icon {
+  color: var(--tool-green-fg);
+}
+.feedback-toast[data-type='warning'] .feedback-toast-icon {
+  color: var(--tool-amber-fg);
+}
+.feedback-toast[data-type='error'] .feedback-toast-icon {
+  color: var(--destructive);
+}
+.feedback-toast[data-type='loading'] .feedback-toast-icon {
+  animation: feedback-spin 1s linear infinite;
+}
+@keyframes feedback-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feedback-toast[data-type='loading'] .feedback-toast-icon {
+    animation: none;
+  }
+}

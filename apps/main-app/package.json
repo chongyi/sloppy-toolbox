@@ -6,6 +6,8 @@
   "scripts": { "dev": "vite", "build": "vite build" },
   "dependencies": {
     "@module-federation/runtime": "2.9.4",
+    "@radix-ui/react-dialog": "^1.1.0",
+    "@radix-ui/react-toast": "^1.2.0",
     "@sloppy/design-tokens": "workspace:*",
     "@sloppy/tools-dev-sdk": "workspace:*",
     "@sloppy/ui-sdk": "workspace:*",

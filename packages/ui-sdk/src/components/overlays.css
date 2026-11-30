@@ -1,0 +1,26 @@
+@layer components {
+  .stui-popover,
+  .stui-tooltip {
+    z-index: 60;
+    pointer-events: auto;
+    line-height: 1.5;
+    font-family: var(--font-ui);
+  }
+  .stui-popover {
+    color: var(--popover-foreground);
+    background: var(--popover);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.8rem;
+    max-width: calc(100vw - 20px);
+    box-shadow: 0 7px 24px #15213e24;
+  }
+  .stui-tooltip {
+    color: var(--background);
+    background: var(--foreground);
+    border-radius: 0.35rem;
+    padding: 0.25rem 0.52rem;
+    max-width: 22rem;
+    font-size: 0.76rem;
+  }
+}

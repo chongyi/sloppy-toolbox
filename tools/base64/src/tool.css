@@ -19,7 +19,6 @@
 }
 
 .base64-controls,
-.base64-alphabet,
 .base64-copy {
   display: flex;
   align-items: center;
@@ -31,41 +30,10 @@
   justify-content: space-between;
 }
 
-.base64-alphabet {
-  font-size: 0.8rem;
-  color: var(--muted-foreground);
-}
-
-.base64-alphabet select {
-  padding: 0.42rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: 0.4rem;
-  background: var(--background);
-  color: var(--foreground);
-}
-
-.base64-switch {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 0.5rem;
-  background: var(--muted);
-}
-
-.base64-switch button {
-  border: 0;
-  padding: 0.4rem 0.9rem;
-  border-radius: 0.35rem;
-  color: var(--muted-foreground);
-  background: transparent;
-  cursor: pointer;
-  font-weight: 550;
-  font-size: 0.84rem;
-}
-
-.base64-switch button[aria-pressed='true'] {
-  background: var(--card);
-  color: var(--foreground);
-  box-shadow: 0 1px 3px #0002;
+.base64-controls > .ui-form-field {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
 }
 
 .base64-panel textarea {

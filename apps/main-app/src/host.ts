@@ -1,7 +1,7 @@
 import { createStore } from 'zustand/vanilla'
 import {
   createToolStateRegistry, type Catalog, type HostAPI, type HostState,
-  type Locale, type ToolHostAPI, type ToolManifest,
+  type HostUI, type Locale, type ToolHostAPI, type ToolManifest,
 } from '@sloppy/tools-dev-sdk'
 
 const preferenceKey = 'sloppy-toolbox.preferences.v1'
@@ -56,8 +56,9 @@ export function markOpened(id: string) {
 }
 
 /** 将共享状态和当前路由的导航函数封装为插件使用的宿主接口。 */
-export function createHost(navigate: HostAPI['navigate']): HostAPI {
+export function createHost(navigate: HostAPI['navigate'], ui: HostUI): HostAPI {
   const host: HostAPI = {
+    ui,
     getSnapshot: store.getState,
     subscribe: store.subscribe,
     navigate,
@@ -86,8 +87,8 @@ export function createHost(navigate: HostAPI['navigate']): HostAPI {
 }
 
 /** 工具只接收自己的状态空间。注册表的所有者是本次宿主实例。 */
-export function scopeHost(host: HostAPI, tool: ToolManifest): ToolHostAPI {
+export function scopeHost(host: HostAPI, tool: ToolManifest, ui: HostUI): ToolHostAPI {
   const scopes = sessions.get(host)
   if (!scopes) throw new Error('Unknown toolbox host.')
-  return { ...host, tool, state: scopes.forTool(tool.id) }
+  return { ...host, ui, tool, state: scopes.forTool(tool.id) }
 }

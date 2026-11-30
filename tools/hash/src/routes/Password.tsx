@@ -1,110 +1,91 @@
 import { useState } from 'react'
-import { Button, Field, Input, Textarea } from '@sloppy/ui-sdk'
+import { Button, ButtonGroup, Form } from '@sloppy/ui-sdk'
 import type { PasswordAlgorithm } from '../jobs'
 import { Result } from '../Result'
 import { useI18n } from '../lang'
 import { useHashJob } from '../use-hash-job'
 
+type Values = { password: string; encoded: string; algorithm: PasswordAlgorithm }
+
 export function PasswordPage() {
-  const { t } = useI18n()
-
+  const { locale, t } = useI18n()
   const [mode, setMode] = useState<'generate' | 'verify'>('generate')
-  const [algorithm, setAlgorithm] = useState<PasswordAlgorithm>('Argon2id')
-  const [password, setPassword] = useState('')
-  const [encoded, setEncoded] = useState('')
-
+  const form = Form.useForm<Values>({
+    defaultValues: { password: '', encoded: '', algorithm: 'Argon2id' },
+  })
+  const [password, encoded] = form.watch(['password', 'encoded'])
   const job = useHashJob()
   const generating = mode === 'generate'
 
+  function switchMode(next: typeof mode) {
+    if (mode === next) return
+    if (job.result?.type === 'output') form.setValue('encoded', job.result.value)
+    job.clear()
+    setMode(next)
+  }
+
   return (
-    <form
-      className="hash-panel"
-      onSubmit={event => {
-        event.preventDefault()
-        job.run(
-          generating
-            ? { type: 'generate', algorithm, password }
-            : { type: 'verify', password, encoded },
-        )
-      }}
-    >
-      <div className="hash-modes">
-        {(['generate', 'verify'] as const).map(value => (
-          <button
-            type="button"
-            key={value}
-            aria-pressed={mode === value}
-            onClick={() => {
-              if (mode === value) return
-              if (job.result?.type === 'output') setEncoded(job.result.value)
-              setMode(value)
-              job.clear()
-            }}
-          >
-            {t(value)}
-          </button>
-        ))}
-      </div>
-
-      {generating && (
-        <Field label={t('algorithm')}>
-          <select
-            value={algorithm}
-            onChange={event => {
-              setAlgorithm(event.target.value as PasswordAlgorithm)
-              job.clear()
-            }}
-          >
-            <option>Argon2id</option>
-            <option>bcrypt</option>
-          </select>
-        </Field>
-      )}
-      <Field label={t('password')}>
-        <Input
-          aria-label={t('password')}
-          type="password"
-          value={password}
-          autoComplete="off"
-          required
-          onChange={event => {
-            setPassword(event.target.value)
-            job.clear()
-          }}
-        />
-      </Field>
-
-      {!generating && (
-        <Field label={t('encoded')}>
-          <Textarea
-            rows={3}
-            aria-label={t('encoded')}
-            value={encoded}
-            spellCheck={false}
-            required
-            onChange={event => {
-              setEncoded(event.target.value)
-              job.clear()
-            }}
+    <div className="hash-panel">
+      <Form
+        form={form}
+        locale={locale}
+        submitting={job.pending}
+        onCancel={job.clear}
+        submitDisabled={!password || (!generating && !encoded.trim())}
+        submitLabel={t(generating ? 'create' : 'check')}
+        submittingLabel={t('pending')}
+        cancelLabel={t('cancel')}
+        onFinish={({ password, encoded, algorithm }) =>
+          job.run(
+            generating
+              ? { type: 'generate', algorithm, password }
+              : { type: 'verify', password, encoded },
+          )
+        }
+      >
+        <ButtonGroup aria-label={t('passwordHash')}>
+          {(['generate', 'verify'] as const).map((value) => (
+            <Button
+              key={value}
+              size="sm"
+              variant={mode === value ? 'secondary' : 'outline'}
+              aria-pressed={mode === value}
+              onClick={() => switchMode(value)}
+            >
+              {t(value)}
+            </Button>
+          ))}
+        </ButtonGroup>
+        {generating && (
+          <Form.Select<Values>
+            name="algorithm"
+            label={t('algorithm')}
+            options={[
+              { value: 'Argon2id', label: 'Argon2id' },
+              { value: 'bcrypt', label: 'bcrypt' },
+            ]}
+            onValueChange={job.clear}
           />
-        </Field>
-      )}
-
-      <div className="hash-actions">
-        <Button
-          type="submit"
-          disabled={job.pending || !password || (!generating && !encoded.trim())}
-        >
-          {job.pending ? t('pending') : generating ? t('create') : t('check')}
-        </Button>
-        {job.pending && (
-          <Button variant="outline" onClick={job.clear}>
-            {t('cancel')}
-          </Button>
         )}
-      </div>
-
+        <Form.Password<Values>
+          name="password"
+          label={t('password')}
+          autoComplete="off"
+          rules={{ required: t('empty') }}
+          onValueChange={job.clear}
+        />
+        {!generating && (
+          <Form.Textarea<Values>
+            name="encoded"
+            label={t('encoded')}
+            autoSize={{ minRows: 3, maxRows: 8 }}
+            spellCheck={false}
+            rules={{ validate: (value) => !!value.trim() || t('invalid') }}
+            onValueChange={job.clear}
+          />
+        )}
+      </Form>
       <Result result={job.result} label={t('encoded')} />
-    </form>
+    </div>
   )
 }

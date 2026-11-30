@@ -1,5 +1,6 @@
 import { loadRemote, registerRemotes } from '@module-federation/runtime'
 import {
+  API_VERSION,
   supportsToolApi,
   type Localized,
   type ToolManifest,
@@ -8,6 +9,7 @@ import {
 
 /** 注册清单中的工具，包含 Module Federation 加载模块所需的名称和入口地址。 */
 export interface RemoteTool extends ToolManifest {
+  apiVersion: number
   remoteName: string
   entry: string
 }
@@ -26,6 +28,8 @@ function isRemoteTool(value: unknown): value is RemoteTool {
     typeof value.id === 'string' &&
     typeof value.version === 'string' &&
     typeof value.apiVersion === 'number' &&
+    Number.isSafeInteger(value.apiVersion) &&
+    value.apiVersion > 0 &&
     typeof value.remoteName === 'string' &&
     typeof value.entry === 'string' &&
     typeof value.icon === 'string' &&
@@ -37,7 +41,7 @@ function isRemoteTool(value: unknown): value is RemoteTool {
     value.category.every(
       group => isRecord(group) && typeof group.id === 'string' && isLocalized(group.name),
     ) &&
-    ((value.apiVersion !== 1 && value.pages === undefined) ||
+    (value.pages === undefined ||
       (Array.isArray(value.pages) &&
         value.pages.every(
           page => isRecord(page) && typeof page.path === 'string' && isLocalized(page.name),
@@ -53,10 +57,12 @@ export async function readRegistry(signal?: AbortSignal): Promise<RemoteTool[]> 
   const response = await fetch('/registry.json', { cache: 'no-cache', signal })
   if (!response.ok) throw new Error('Registry unavailable')
 
-  const data = await response.json()
-  if (!Array.isArray(data.tools)) throw new Error('Invalid registry')
+  const data: unknown = await response.json()
+  if (!isRecord(data) || !Array.isArray(data.tools)) throw new Error('Invalid registry')
 
-  return data.tools.filter(isRemoteTool)
+  return data.tools
+    .map((entry: unknown) => isRecord(entry) ? { apiVersion: API_VERSION, ...entry } : entry)
+    .filter(isRemoteTool)
 }
 
 const pending = new Map<string, Promise<ToolPlugin>>()

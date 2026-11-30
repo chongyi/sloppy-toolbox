@@ -6,6 +6,8 @@ export default {
   text: 'UTF-8 text',
   encoded: 'Base64 input',
   result: 'Result',
+  copied: 'Result copied.',
+  copyFailed: 'Could not copy the result.',
   enterText: 'Enter or paste text to encode…',
   enterCode: 'Paste Base64 to decode…',
   encodeAction: 'Encode text',

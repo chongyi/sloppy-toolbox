@@ -55,10 +55,17 @@ function asRoutes(routes: ToolRoute[], host: ToolHostAPI): RouteObject[] {
   })
 }
 
-function PluginPages({ routes, matched, notFound }: { routes: RouteObject[]; matched: ReactNode; notFound: ReactNode }) {
+function PluginPages({ routes, matched, notFound, routeOutlet }: {
+  routes: RouteObject[]; matched: ReactNode; notFound: ReactNode; routeOutlet?: ReactNode
+}) {
   const location = useLocation()
   const matches = matchRoutes(routes, location)
-  if (!matches?.at(-1)?.route.element) return notFound
+  const leaf = matches?.at(-1)
+  if (!matches || !leaf?.route.element) return <>{notFound}{routeOutlet}</>
+  // 插入叶路由的上下文中，使宿主挂出的弹窗内容仍能读取当前参数与相对导航。
+  if (routeOutlet) matches[matches.length - 1] = {
+    ...leaf, route: { ...leaf.route, element: <>{leaf.route.element}{routeOutlet}</> },
+  }
   return <>{renderMatches(matches)}{matched}</>
 }
 
@@ -70,12 +77,13 @@ interface ToolRouterProps {
   go(delta: number): void
   notFound: ReactNode
   matched: ReactNode
+  routeOutlet?: ReactNode
 }
 
 const emptyParent = { matches: [], outlet: null, isDataRoute: false }
 
 /** 在宿主 history 上挂载插件的声明式 Router，同时隔离路径、参数和父级匹配。 */
-export function ToolRouter({ plugin, host, basename, location, go, notFound, matched }: ToolRouterProps) {
+export function ToolRouter({ plugin, host, basename, location, go, notFound, matched, routeOutlet }: ToolRouterProps) {
   const routes = useMemo(() => plugin.routes
     ? asRoutes(plugin.routes, host)
     : Object.entries(plugin.pages ?? {}).map(([path, Page]) => ({
@@ -103,7 +111,7 @@ export function ToolRouter({ plugin, host, basename, location, go, notFound, mat
     <UNSAFE_LocationContext.Provider value={null!}>
       <UNSAFE_RouteContext.Provider value={emptyParent}>
         <Router basename={basename} location={location} navigator={navigator}>
-          <PluginPages routes={routes} notFound={notFound} matched={matched} />
+          <PluginPages routes={routes} notFound={notFound} matched={matched} routeOutlet={routeOutlet} />
         </Router>
       </UNSAFE_RouteContext.Provider>
     </UNSAFE_LocationContext.Provider>

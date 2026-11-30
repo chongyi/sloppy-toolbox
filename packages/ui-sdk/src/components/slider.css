@@ -1,0 +1,49 @@
+@layer components {
+  .stui-slider {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 4rem;
+    min-height: 1.5rem;
+    touch-action: none;
+    user-select: none;
+  }
+  .stui-slider-track {
+    flex: 1;
+    position: relative;
+    height: 0.4rem;
+    background: var(--muted);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .stui-slider-range {
+    position: absolute;
+    height: 100%;
+    background: var(--primary);
+  }
+  .stui-slider-thumb {
+    display: block;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--primary);
+    border-radius: 50%;
+    background: var(--card);
+  }
+  .stui-slider[data-orientation='vertical'] {
+    flex-direction: column;
+    min-height: 5rem;
+    min-width: 1.5rem;
+    width: 1.5rem;
+  }
+  .stui-slider[data-orientation='vertical'] .stui-slider-track {
+    width: 0.4rem;
+  }
+  .stui-slider[data-orientation='vertical'] .stui-slider-range {
+    width: 100%;
+    height: auto;
+  }
+  .stui-slider[data-disabled] {
+    opacity: 0.5;
+  }
+}

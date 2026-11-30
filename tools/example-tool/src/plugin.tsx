@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { defineTool, Link, Outlet, useParams, useToolHost, useToolState } from '@sloppy/tools-dev-sdk'
 import { Button, ToolHeader } from '@sloppy/ui-sdk'
+import { ControlsPage } from './controls'
 import { useI18n } from './i18n'
 import './tool.css'
 
@@ -46,6 +47,7 @@ function Overview() {
         </Button>
       </div>
       <SessionCounter />
+      <Link className="w-fit text-primary underline" to="ui/default">{t('controls')}</Link>
       <Link className="w-fit text-primary underline" to="items/first">
         {t('details')}
       </Link>
@@ -74,6 +76,7 @@ export default defineTool({
       children: [
         { index: true, Component: Overview },
         { path: 'items/:id', Component: ItemDetails },
+        { path: 'ui/:presetId?', Component: ControlsPage },
       ],
     },
   ],

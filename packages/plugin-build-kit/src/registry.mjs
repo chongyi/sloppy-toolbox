@@ -8,7 +8,7 @@ export const hostDirectory = join(workspace, 'apps/main-app')
 /** 从清单推导联邦模块名和带版本的资源路径，供 Vite 构建和注册表生成共用。 */
 export function readTool(directory) {
   const manifest = JSON.parse(readFileSync(join(directory, 'tool.json'), 'utf8'))
-  const { id, version } = manifest
+  const { id, version, apiVersion = 1 } = manifest
 
   if (
     !/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(id) ||
@@ -16,10 +16,13 @@ export function readTool(directory) {
   ) {
     throw new Error(`Invalid tool id or version in ${directory}/tool.json`)
   }
+  if (apiVersion !== 1) {
+    throw new Error(`Unsupported apiVersion in ${directory}/tool.json (expected 1)`)
+  }
 
   const remoteName = `tool_${id.replaceAll('-', '_')}`
   const base = `/plugins/${id}/${version}/`
-  return { manifest, directory, remoteName, base }
+  return { manifest: { ...manifest, apiVersion }, directory, remoteName, base }
 }
 
 /** 默认发现正式工具；传入工具 ID 时，只加载 playground 指定的包（可包含示例工具）。 */

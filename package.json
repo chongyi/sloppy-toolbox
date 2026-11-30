@@ -12,7 +12,7 @@
     "playground": "pnpm --filter @sloppy/plugin-playground dev",
     "create:tool": "node scripts/create-tool.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.base.json",
-    "test": "node --import tsx --test packages/tools-dev-sdk/tests/*.test.ts tools/*/tests/*.test.ts scripts/tests/*.test.mjs",
+    "test": "node --import tsx --test apps/main-app/tests/*.test.ts packages/tools-dev-sdk/tests/*.test.ts tools/*/tests/*.test.ts scripts/tests/*.test.mjs",
     "test:e2e": "playwright test"
   },
   "devDependencies": {

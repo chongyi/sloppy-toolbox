@@ -5,11 +5,27 @@ import { Button } from './components/button'
 
 export { Button, type ButtonProps } from './components/button'
 export { Input } from './components/input'
-export { Textarea } from './components/textarea'
+export { Textarea, type TextareaProps } from './components/textarea'
+export {
+  Select,
+  type SelectProps,
+  type SelectOption,
+  type SelectOptionGroup,
+  type SelectLabels,
+} from './controls/select'
+export { Tabs, type TabsProps, type TabItem } from './controls/tabs'
+export { Tooltip, type TooltipProps } from './controls/tooltip'
+export { Popover, type PopoverProps } from './controls/popover'
+export { Slider, type SliderProps } from './controls/slider'
+export { Switch, type SwitchProps } from './controls/switch'
+export { Progress } from './components/progress'
+export * from './components/button-group'
+export * from './components/input-group'
 export * from './components/sheet'
 export * from './components/sidebar'
 export * from './components/dropdown-menu'
 export { cn } from './lib/utils'
+export * from './form'
 
 const icons = { home: House, base64: Binary, text: ScanText, hash: Fingerprint }
 
@@ -53,7 +69,15 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 }
 
 /** 复制当前文本，并用指定语言提示复制结果。文本为空时禁用按钮。 */
-export function CopyButton({ value, locale }: { value: string; locale: 'zh-CN' | 'en' }) {
+export function CopyButton({
+  value,
+  locale,
+  onCopyResult,
+}: {
+  value: string
+  locale: 'zh-CN' | 'en'
+  onCopyResult?: (ok: boolean) => void
+}) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -63,12 +87,18 @@ export function CopyButton({ value, locale }: { value: string; locale: 'zh-CN' |
   }, [value])
 
   async function copy() {
+    let copied = false
     try {
       await navigator.clipboard.writeText(value)
-      setStatus('copied')
+      copied = true
     } catch {
-      setStatus('failed')
+      // Clipboard permissions may be denied by the browser.
     }
+    if (onCopyResult) {
+      onCopyResult(copied)
+      return
+    }
+    setStatus(copied ? 'copied' : 'failed')
 
     clearTimeout(timer.current)
     timer.current = setTimeout(() => setStatus('idle'), 2300)

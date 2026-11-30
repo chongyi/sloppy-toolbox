@@ -21,12 +21,14 @@ import {
   toolPath,
   useHost,
   type Catalog,
+  type CatalogGroup,
   type HostAPI,
   type Locale,
   type ToolManifest,
   type ToolPageProps,
 } from '@sloppy/tools-dev-sdk'
-import { ToolIcon } from '@sloppy/ui-sdk'
+import { Button, InputGroup, InputGroupInput, Popover, Select, ToolIcon } from '@sloppy/ui-sdk'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@sloppy/ui-sdk/components/tabs'
 
 import cover from './toolbox.webp'
 import './home.css'
@@ -151,6 +153,36 @@ function ToolCard({
   )
 }
 
+function CatalogFilter({
+  locale,
+  label,
+  groups,
+  value,
+  onChange,
+}: {
+  locale: Locale
+  label: string
+  groups: CatalogGroup[]
+  value: string
+  onChange(value: string): void
+}) {
+  const options = [
+    { value: '', label: copy[locale].all },
+    ...groups.map(group => ({ value: group.id, label: group.name[locale] })),
+  ]
+  return (
+    <label>
+      <span>{label}</span>
+      <Select
+        aria-label={label}
+        value={value}
+        options={options}
+        onChange={next => onChange(next ?? '')}
+      />
+    </label>
+  )
+}
+
 function Home({ host }: ToolPageProps) {
   const { locale, tools, favorites, recent } = useHost(host)
   const t = copy[locale]
@@ -166,8 +198,6 @@ function Home({ host }: ToolPageProps) {
   const [slide, setSlide] = useState(0)
   const [filtersOpen, setFiltersOpen] = useState(false)
 
-  const filterBox = useRef<HTMLDivElement>(null)
-  const filterButton = useRef<HTMLButtonElement>(null)
   const search = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLElement>(null)
 
@@ -192,6 +222,7 @@ function Home({ host }: ToolPageProps) {
       const target = e.target as HTMLElement
       if (
         e.key === '/' &&
+        !filtersOpen &&
         !e.metaKey &&
         !e.ctrlKey &&
         !e.altKey &&
@@ -200,24 +231,10 @@ function Home({ host }: ToolPageProps) {
         e.preventDefault()
         search.current?.focus()
       }
-
-      if (e.key === 'Escape' && filtersOpen) {
-        setFiltersOpen(false)
-        filterButton.current?.focus()
-      }
-    }
-
-    function outside(e: PointerEvent) {
-      if (!filterBox.current?.contains(e.target as Node)) setFiltersOpen(false)
     }
 
     window.addEventListener('keydown', keyboard)
-    if (filtersOpen) window.addEventListener('pointerdown', outside)
-
-    return () => {
-      window.removeEventListener('keydown', keyboard)
-      window.removeEventListener('pointerdown', outside)
-    }
+    return () => window.removeEventListener('keydown', keyboard)
   }, [filtersOpen])
 
   const available = tools.filter(tool => tool.id !== 'home')
@@ -347,155 +364,150 @@ function Home({ host }: ToolPageProps) {
       )}
 
       <section ref={list} aria-label={t.all}>
-        <div className="st-tabs" role="group" aria-label={t.title}>
-          {tabs.map(({ id, Icon }) => (
-            <button
-              key={id}
-              aria-pressed={view === id}
-              onClick={() => {
-                setView(id)
-                reset()
-                setFiltersOpen(false)
-              }}
-            >
-              <Icon size={16} />
-              {t[id]}
-              <span>{counts[id]}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="st-toolbar">
-          <div className="st-search">
-            <Search size={17} />
-            <input
-              ref={search}
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder={t.search}
-              aria-label={t.search}
-            />
-            {query ? (
-              <button
-                aria-label={t.clearSearch}
-                type="button"
-                onClick={() => {
-                  setQuery('')
-                  search.current?.focus()
-                }}
-              >
-                <X size={14} />
-              </button>
-            ) : (
-              <kbd>/</kbd>
-            )}
-          </div>
-          <div className="st-filter-wrap" ref={filterBox}>
-            <button
-              type="button"
-              className="st-filter"
-              ref={filterButton}
-              aria-expanded={filtersOpen}
-              aria-controls="tool-filters"
-              onClick={() => setFiltersOpen(!filtersOpen)}
-            >
-              <SlidersHorizontal size={15} />
-              {t.filters}
-              {activeCount > 0 && <b>{activeCount}</b>}
-              <ChevronDown size={14} />
-            </button>
-            {filtersOpen && (
-              <div id="tool-filters" className="st-filter-panel">
-                {catalog.dimensions.map(d => (
-                  <label key={d.id}>
-                    {d.name[locale]}
-                    <select
-                      value={selected[d.id] || ''}
-                      onChange={e => setSelected({ ...selected, [d.id]: e.target.value })}
+        <Tabs
+          value={view}
+          onValueChange={value => {
+            setView(value as View)
+            reset()
+            setFiltersOpen(false)
+          }}
+        >
+          <TabsList className="st-tabs" aria-label={t.title}>
+            {tabs.map(({ id, Icon }) => (
+              <TabsTrigger key={id} value={id}>
+                <Icon size={16} />
+                {t[id]}
+                <span>{counts[id]}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <TabsContent value={view}>
+            <div className="st-toolbar">
+              <InputGroup
+                className="st-search"
+                prefix={<Search size={17} aria-hidden="true" />}
+                suffix={
+                  query ? (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={t.clearSearch}
+                      onClick={() => {
+                        setQuery('')
+                        search.current?.focus()
+                      }}
                     >
-                      <option value="">{t.all}</option>
-                      {d.options.map(g => (
-                        <option key={g.id} value={g.id}>
-                          {g.name[locale]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ))}
-                <label>
-                  {t.topic}
-                  <select value={topicId} onChange={e => setTopicId(e.target.value)}>
-                    <option value="">{t.all}</option>
-                    {catalog.topics.map(g => (
-                      <option key={g.id} value={g.id}>
-                        {g.name[locale]}
-                      </option>
+                      <X size={14} />
+                    </Button>
+                  ) : (
+                    <kbd>/</kbd>
+                  )
+                }
+              >
+                <InputGroupInput
+                  ref={search}
+                  value={query}
+                  onChange={e => setQuery(e.target.value)}
+                  placeholder={t.search}
+                  aria-label={t.search}
+                />
+              </InputGroup>
+              <Popover
+                aria-label={t.filters}
+                open={filtersOpen}
+                onOpenChange={setFiltersOpen}
+                align="end"
+                content={
+                  <div className="st-filter-panel">
+                    {catalog.dimensions.map(d => (
+                      <CatalogFilter
+                        key={d.id}
+                        locale={locale}
+                        label={d.name[locale]}
+                        groups={d.options}
+                        value={selected[d.id] ?? ''}
+                        onChange={value => setSelected(current => ({ ...current, [d.id]: value }))}
+                      />
                     ))}
-                  </select>
-                </label>
-                {activeCount > 0 && (
-                  <button className="st-link" onClick={resetFilters}>
-                    {t.reset}
-                  </button>
-                )}
+                    <CatalogFilter
+                      locale={locale}
+                      label={t.topic}
+                      groups={catalog.topics}
+                      value={topicId}
+                      onChange={setTopicId}
+                    />
+                    {activeCount > 0 && (
+                      <Button variant="link" onClick={resetFilters}>
+                        {t.reset}
+                      </Button>
+                    )}
+                  </div>
+                }
+              >
+                <Button variant="outline" className="st-filter">
+                  <SlidersHorizontal size={15} />
+                  {t.filters}
+                  {activeCount > 0 && <b>{activeCount}</b>}
+                  <ChevronDown size={14} />
+                </Button>
+              </Popover>
+            </div>
+
+            {activeCount > 0 && (
+              <div className="st-active-filters">
+                <Check size={14} />
+                {[activeTopic, ...activeGroups]
+                  .filter(Boolean)
+                  .map(g => g!.name[locale])
+                  .join(' · ')}
+                <button aria-label={t.reset} onClick={resetFilters}>
+                  <X size={14} />
+                </button>
               </div>
             )}
-          </div>
-        </div>
 
-        {activeCount > 0 && (
-          <div className="st-active-filters">
-            <Check size={14} />
-            {[activeTopic, ...activeGroups]
-              .filter(Boolean)
-              .map(g => g!.name[locale])
-              .join(' · ')}
-            <button aria-label={t.reset} onClick={resetFilters}>
-              <X size={14} />
-            </button>
-          </div>
-        )}
+            <div className="st-card-grid">
+              {matching.map(tool => (
+                <ToolCard
+                  key={tool.id}
+                  tool={tool}
+                  host={host}
+                  locale={locale}
+                  favorite={favorites.includes(tool.id)}
+                  tags={groups
+                    .filter(group => group.tools.includes(tool.id))
+                    .map(group => group.name[locale])}
+                />
+              ))}
+            </div>
 
-        <div className="st-card-grid">
-          {matching.map(tool => (
-            <ToolCard
-              key={tool.id}
-              tool={tool}
-              host={host}
-              locale={locale}
-              favorite={favorites.includes(tool.id)}
-              tags={groups
-                .filter(group => group.tools.includes(tool.id))
-                .map(group => group.name[locale])}
-            />
-          ))}
-        </div>
-
-        {!matching.length && (
-          <div className="st-empty">
-            <FolderOpen size={24} />
-            <h2>
-              {empty === 'recent' ? t.noRecent : empty === 'favorites' ? t.noFavorites : t.none}
-            </h2>
-            <p>
-              {empty === 'recent'
-                ? t.recentHelp
-                : empty === 'favorites'
-                  ? t.starHelp
-                  : t.searchHelp}
-            </p>
-            <button
-              className="st-link"
-              onClick={() => {
-                reset()
-                setView('all')
-              }}
-            >
-              <BookOpen size={15} />
-              {t.all}
-            </button>
-          </div>
-        )}
+            {!matching.length && (
+              <div className="st-empty">
+                <FolderOpen size={24} />
+                <h2>
+                  {empty === 'recent' ? t.noRecent : empty === 'favorites' ? t.noFavorites : t.none}
+                </h2>
+                <p>
+                  {empty === 'recent'
+                    ? t.recentHelp
+                    : empty === 'favorites'
+                      ? t.starHelp
+                      : t.searchHelp}
+                </p>
+                <button
+                  className="st-link"
+                  onClick={() => {
+                    reset()
+                    setView('all')
+                  }}
+                >
+                  <BookOpen size={15} />
+                  {t.all}
+                </button>
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
       </section>
     </div>
   )

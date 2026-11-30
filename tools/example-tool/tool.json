@@ -1,7 +1,7 @@
 {
   "id": "example-tool",
-  "version": "1.1.0",
-  "apiVersion": 2,
+  "version": "1.2.0",
+  "apiVersion": 1,
   "name": { "zh-CN": "示例工具", "en": "Example tool" },
   "description": {
     "zh-CN": "在开发环境中验证插件与宿主的交互。",
@@ -11,6 +11,7 @@
   "category": [{ "id": "development", "name": { "zh-CN": "开发", "en": "Development" } }],
   "pages": [
     { "path": "", "name": { "zh-CN": "示例工具", "en": "Example tool" } },
+    { "path": "ui/:presetId?", "name": { "zh-CN": "表单与反馈", "en": "Forms and feedback" } },
     { "path": "items/:id", "name": { "zh-CN": "项目详情", "en": "Item details" } }
   ]
 }

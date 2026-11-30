@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import HashWorker from './hash.worker?worker&inline'
 import type { HashJob, HashResult } from './jobs'
@@ -11,12 +11,12 @@ export function useHashJob() {
 
   useEffect(() => () => active.current?.terminate(), [])
 
-  function clear() {
+  const clear = useCallback(() => {
     active.current?.terminate()
     active.current = null
     setPending(false)
     setResult(null)
-  }
+  }, [])
 
   function run(job: HashJob) {
     clear()

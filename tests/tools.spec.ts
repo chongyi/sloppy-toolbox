@@ -9,7 +9,8 @@ test('Base64 handles Unicode, URL-safe text, invalid input and a live language c
   await page.getByRole('button', { name: '编码文本', exact: true }).click()
   await expect(page.getByLabel('转换结果')).toHaveValue('8J+Zgg==')
 
-  await page.getByRole('combobox', { name: '编码格式' }).selectOption('url')
+  await page.getByRole('combobox', { name: '编码格式' }).click()
+  await page.getByRole('option', { name: 'Base64URL', exact: true }).click()
   await page.getByRole('button', { name: '切换语言', exact: false }).click()
   await page.getByRole('menuitemradio', { name: 'English' }).click()
   await expect(page.getByLabel('UTF-8 text')).toHaveValue('🙂')
@@ -56,6 +57,34 @@ test('text statistics reflect graphemes, code points, code units, UTF-8 bytes an
   }
 })
 
+test('an empty digest is valid and copying it reports success through the host', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/tools/hash')
+  await page.getByRole('button', { name: '计算摘要' }).click()
+  const emptyDigest = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+  await expect(page.getByLabel('摘要结果')).toHaveValue(emptyDigest)
+  await page.bringToFront()
+  await page.getByRole('button', { name: '复制', exact: true }).click()
+  await expect(page.getByText('已复制哈希值。', { exact: true })).toBeVisible()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(emptyDigest)
+})
+
+test('cancel stops the active verification worker and restores the submit button', async ({ page }) => {
+  await page.goto('/tools/hash/password')
+  await page.getByRole('button', { name: '验证', exact: true }).click()
+  await page.getByLabel('密码', { exact: true }).fill('example')
+  // A valid bcrypt work factor keeps the real worker busy long enough to exercise cancellation.
+  await page.getByLabel('密码哈希值').fill('$2a$16$......................l1XSNFn5st7YRu7nLPqEN/DhM8c5z5.')
+  const started = page.waitForEvent('worker')
+  await page.getByRole('button', { name: '验证密码', exact: true }).click()
+  const worker = await started
+  const stopped = worker.waitForEvent('close')
+  await page.getByRole('button', { name: '取消', exact: true }).click()
+  await stopped
+  await expect(page.getByRole('button', { name: '验证密码', exact: true })).toBeEnabled()
+  await expect(page.getByText(/密码(不)?匹配。/)).toHaveCount(0)
+})
+
 test('text digests and password hashes work in real workers and support browser history', async ({
   page,
 }) => {
@@ -69,7 +98,8 @@ test('text digests and password hashes work in real workers and support browser 
     'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
   )
 
-  await page.getByRole('combobox', { name: '算法' }).selectOption('MD5')
+  await page.getByRole('combobox', { name: '算法' }).click()
+  await page.getByRole('option', { name: 'MD5', exact: true }).click()
   await page.getByRole('button', { name: '计算摘要' }).click()
   await expect(page.getByLabel('摘要结果')).toHaveValue('900150983cd24fb0d6963f7d28e17f72')
 
@@ -79,7 +109,8 @@ test('text digests and password hashes work in real workers and support browser 
 
   for (const format of ['Argon2id', 'bcrypt']) {
     await page.getByRole('button', { name: '生成', exact: true }).click()
-    await page.getByRole('combobox', { name: '算法' }).selectOption(format)
+    await page.getByRole('combobox', { name: '算法' }).click()
+    await page.getByRole('option', { name: format, exact: true }).click()
     await password.fill('测试 · test')
     await page.getByRole('button', { name: '生成密码哈希' }).click()
     const output = page.getByLabel('密码哈希值', { exact: true })

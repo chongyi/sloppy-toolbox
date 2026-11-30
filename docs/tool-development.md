@@ -47,7 +47,7 @@ export default defineTool({
 
 - 从 SDK 导入 `Link`、`NavLink`、`Outlet` 和路由 hooks。宿主与 playground 负责挂载 Router。工具内的 `/` 指向工具首页，`..` 默认按路由层级解析，也可传 `relative="path"`。
 - `useNavigate()` 支持跳转、`replace` 和历史前进后退。通过 `useLocation()` 读取工具内路径、查询串和 URL 片段，通过 `useSearchParams()` 维护可分享的筛选条件。跨工具导航使用宿主接口，例如 `host.navigate(toolPath('base64'))`。
-- `tool.json.pages` 在 v2 中用于可选的面包屑文案。新页面只需注册一次路由。动态段用 `:id`，通配段用 `*`。使用 `activate(host)` 建立的插件级订阅应返回清理函数；页面级 Worker 和监听器在页面卸载时释放。
+- `tool.json.pages` 可为页面提供双语面包屑文案。新页面只需注册一次路由。动态段用 `:id`，通配段用 `*`。使用 `activate(host)` 建立的插件级订阅应返回清理函数。页面级 Worker 和监听器在页面卸载时释放。
 
 ## 语言与本地化
 
@@ -94,8 +94,14 @@ function WrapOption() {
 
 组件之外可在 `activate(host)` 中用 `host.state.slice(key, initial)` 获取同一切片的 `getSnapshot`、`set` 和 `subscribe`。返回 `subscribe` 提供的取消函数可在工具离开时解除订阅。托管值留在本次标签页的宿主内存里，整页刷新或新开标签页从初始值开始。此隔离面向同页运行的可信插件，各 remote 共享浏览器的 JavaScript 环境。
 
-## 兼容与发布
+## 组件、表单与反馈
 
-新增工具使用 `apiVersion: 2`。升级时先发布支持 v2 的宿主，然后按原流程发布工具的新版本目录并更新静态注册清单。新宿主继续支持使用 `apiVersion: 1`、`defineTool({ pages })` 和页面 `host` 属性的旧工具，两种版本可同时运行。工具自己的发布版本与 SDK 协议版本独立维护。
+可从 UI SDK 导入控件、字段配置和组合原语。工具组件调用 `useHostUI()` 即可使用宿主弹窗和通知。示例工具提供了可运行的表单与嵌套弹窗页面。[UI SDK 开发指南](ui-sdk.md)
+
+## 开发期协议与工具发布
+
+目前宿主和工具使用同一个内部开发协议 v1，路由、会话状态和宿主反馈都可直接使用。`tool.json` 中的 `apiVersion` 可以省略，默认值为 `1`。
+
+`tool.json` 中的 `version` 是工具自身的发布版本，决定静态资源目录 `plugins/<id>/<version>/`。更新工具时，调整该工具的 `version`，上传新目录的资源，然后更新注册清单。
 
 开发套件已配置宿主和 remote 共享 React 和 SDK 上下文。自定义构建时应沿用此共享配置。生产静态服务器需将浏览器直接访问的工具页面路径交给宿主，包括动态子路由。插件资源目录保留真实的 404 响应。[独立发布步骤](../README.md#静态构建与独立发布)

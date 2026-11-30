@@ -35,7 +35,7 @@ export async function createTool(id, { zh, en, root = workspaceRoot } = {}) {
   }
   const english = en?.trim() || id.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ')
   const manifest = {
-    id, version: '1.0.0', apiVersion: 2,
+    id, version: '1.0.0', apiVersion: 1,
     name: { 'zh-CN': zh?.trim() || english, en: english },
     description: { 'zh-CN': '', en: '' },
     icon: 'tool',

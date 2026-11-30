@@ -1,0 +1,102 @@
+@layer components {
+  .stui-button-group {
+    display: inline-flex;
+    align-items: stretch;
+  }
+  .stui-button-group > :not(:first-child) {
+    margin-inline-start: -1px;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+  .stui-button-group > :not(:last-child) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  .stui-button-group[data-orientation='vertical'] {
+    flex-direction: column;
+  }
+  .stui-button-group[data-orientation='vertical'] > :not(:first-child) {
+    margin: -1px 0 0;
+    border-radius: 0;
+  }
+  .stui-button-group[data-orientation='vertical'] > :first-child {
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .stui-button-group[data-orientation='vertical'] > :last-child {
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+  .stui-button-group > :focus-visible {
+    position: relative;
+    z-index: 1;
+  }
+  .stui-button-group [aria-pressed='true'] {
+    color: var(--primary);
+    background: var(--accent);
+  }
+  .stui-group-separator {
+    align-self: stretch;
+    width: 1px;
+    background: var(--border);
+  }
+  .stui-group-text {
+    display: inline-flex;
+    align-items: center;
+    padding-inline: 0.55rem;
+    background: var(--muted);
+  }
+  .stui-input-group {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    width: 100%;
+    border: 1px solid var(--input);
+    border-radius: 7px;
+    color: var(--foreground);
+    background: var(--background);
+  }
+  .stui-input-group:focus-within {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+  .stui-input-group:has([aria-invalid='true']) {
+    border-color: var(--destructive);
+  }
+  .stui-input-group:has([data-align^='block']) {
+    flex-wrap: wrap;
+  }
+  .stui-input-group .stui-input-inner {
+    min-width: 0;
+    flex: 1 1 0;
+    border: 0;
+    box-shadow: none;
+    outline: none;
+    background: transparent;
+  }
+  .stui-input-group .stui-input-inner:focus {
+    outline: none;
+  }
+  .stui-input-addon {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding-inline: 0.625rem;
+    color: var(--muted-foreground);
+    font-size: 0.84rem;
+  }
+  .stui-input-addon[data-align='inline-start'] {
+    order: -1;
+  }
+  .stui-input-addon[data-align='inline-end'] {
+    order: 1;
+  }
+  .stui-input-addon[data-align^='block'] {
+    flex-basis: 100%;
+    padding-block: 0.4rem;
+  }
+  .stui-input-addon[data-align='block-start'] {
+    order: -2;
+  }
+  .stui-input-addon[data-align='block-end'] {
+    order: 2;
+  }
+}

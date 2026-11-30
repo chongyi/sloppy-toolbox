@@ -1,15 +1,11 @@
 import { CopyButton, Field, Textarea } from '@sloppy/ui-sdk'
+import { useHostUI } from '@sloppy/tools-dev-sdk'
 import { useI18n } from './lang'
 import type { HashResult } from './jobs'
 
-export function Result({
-  result,
-  label,
-}: {
-  result: HashResult | null
-  label: string
-}) {
+export function Result({ result, label }: { result: HashResult | null; label: string }) {
   const { t, locale } = useI18n()
+  const { toast } = useHostUI()
   if (!result) return null
 
   if (result.type === 'error') {
@@ -31,9 +27,22 @@ export function Result({
   return (
     <div className="hash-output">
       <Field label={label}>
-        <Textarea rows={3} readOnly value={result.value} aria-label={label} spellCheck={false} />
+        <Textarea
+          autoSize={{ minRows: 3, maxRows: 8 }}
+          readOnly
+          value={result.value}
+          aria-label={label}
+          spellCheck={false}
+        />
       </Field>
-      <CopyButton value={result.value} locale={locale} />
+      <CopyButton
+        value={result.value}
+        locale={locale}
+        onCopyResult={(ok) => {
+          if (ok) toast.success(t('copied'))
+          else toast.error(t('copyFailed'))
+        }}
+      />
     </div>
   )
 }

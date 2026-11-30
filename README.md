@@ -23,7 +23,7 @@ pnpm install
 pnpm playground json-viewer
 ```
 
-单页工具只需从入口导出 `defineTool(Page)`。多页工具可声明相对路由，组件可按需使用翻译、宿主能力和会话状态。目录建议、可运行示例、状态保留规则及 v1 迁移说明见[工具开发指南](docs/tool-development.md)。
+单页工具只需从入口导出 `defineTool(Page)`。目前工具 API 处于内部开发阶段，统一使用 v1。工具清单可以省略 `apiVersion`，默认值为 `1`。多页工具可声明相对路由，组件可按需使用翻译、会话状态和宿主反馈。[工具开发指南](docs/tool-development.md) · [UI SDK 开发指南](docs/ui-sdk.md)
 
 工具可以在自己的样式入口编译 Tailwind utilities。将下列内容放入工具的 `src/tool.css` 并在插件入口导入，可将工具新增的类随该版本发布。
 

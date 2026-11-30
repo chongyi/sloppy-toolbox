@@ -6,6 +6,8 @@ export default {
   text: 'UTF-8 文本',
   encoded: 'Base64 编码',
   result: '转换结果',
+  copied: '已复制转换结果。',
+  copyFailed: '未能复制转换结果。',
   enterText: '输入或粘贴要编码的文本…',
   enterCode: '粘贴要解码的 Base64…',
   encodeAction: '编码文本',

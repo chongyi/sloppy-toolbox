@@ -1,7 +1,7 @@
 {
   "id": "base64",
-  "version": "1.1.0",
-  "apiVersion": 2,
+  "version": "1.2.0",
+  "apiVersion": 1,
   "name": { "zh-CN": "Base64 编解码", "en": "Base64 codec" },
   "description": {
     "zh-CN": "在 UTF-8 文本与 Base64 编码之间转换。",

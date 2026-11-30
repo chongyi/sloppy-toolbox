@@ -85,6 +85,8 @@
 
 .shell-nav-row {
   display: flex;
+  justify-content: flex-start;
+  white-space: normal;
   align-items: center;
   width: 100%;
   min-width: 0;

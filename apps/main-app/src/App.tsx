@@ -1,12 +1,20 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router'
 import {
-  supportsToolApi, ToolProvider, ToolRouter, useHost, type HostAPI, type ToolPlugin,
+  supportsToolApi,
+  ToolProvider,
+  ToolRouter,
+  useHost,
+  type HostAPI,
+  type ToolHostAPI,
+  type ToolPlugin,
 } from '@sloppy/tools-dev-sdk'
 import { Button } from '@sloppy/ui-sdk'
 import Shell from './Shell'
 import { createHost, markOpened, scopeHost, store } from './host'
 import { importPlugin, readRegistry, type RemoteTool } from './registry'
+import { FeedbackRoot, ToolFeedbackOutlet, useFeedbackStore } from './Feedback'
+import { FeedbackStore, type FeedbackScope } from './FeedbackStore'
 
 const messages = {
   'zh-CN': {
@@ -80,19 +88,22 @@ function ActiveTool({
   host: HostAPI
   retry: () => void
 }) {
-  const [plugin, setPlugin] = useState<ToolPlugin>()
+  const [activation, setActivation] = useState<{
+    plugin: ToolPlugin
+    host: ToolHostAPI
+    scope: FeedbackScope
+  }>()
   const [failed, setFailed] = useState(false)
-  const scopedHost = useMemo(() => scopeHost(host, tool), [host, tool])
+  const feedback = useFeedbackStore()
   const location = useLocation()
-  const { '*': page = '' } = useParams()
   const navigate = useNavigate()
 
   useEffect(() => {
-    if (!supportsToolApi(tool.apiVersion)) return
-
     // 远程模块可能在用户离开后才返回，只有当前挂载的工具可以激活它。
     let active = true
     let cleanup: void | (() => void)
+    const scope = feedback.createScope()
+    const scopedHost = scopeHost(host, tool, scope.ui)
 
     Promise.resolve()
       .then(() => importPlugin(tool))
@@ -100,34 +111,23 @@ function ActiveTool({
         if (!active) return
 
         cleanup = loaded.activate?.(scopedHost)
-        setPlugin(loaded)
+        setActivation({ plugin: loaded, host: scopedHost, scope })
       })
       .catch(() => {
+        scope.dispose()
         if (active) setFailed(true)
       })
 
     return () => {
       active = false
+      scope.dispose()
       cleanup?.()
     }
-  }, [tool, scopedHost])
+  }, [tool, host, feedback])
 
-  if (!supportsToolApi(tool.apiVersion)) {
-    return <Status host={host} kind="incompatible" retry={retry} />
-  }
   if (failed) return <Status host={host} kind="load" retry={retry} />
-  if (!plugin) return <Status host={host} kind="wait" />
-
-  if (tool.apiVersion === 1) {
-    if (!plugin.pages || !Object.hasOwn(plugin.pages, page)) return <Status host={host} kind="missing" />
-    const Page = plugin.pages[page]
-    return (
-      <ToolProvider host={scopedHost}>
-        <Page key={page} host={scopedHost} />
-        <Opened id={tool.id} />
-      </ToolProvider>
-    )
-  }
+  if (!activation) return <Status host={host} kind="wait" />
+  const { plugin, host: scopedHost, scope } = activation
 
   return (
     <ToolProvider host={scopedHost}>
@@ -139,6 +139,7 @@ function ActiveTool({
         go={navigate}
         notFound={<Status host={host} kind="missing" />}
         matched={<Opened id={tool.id} />}
+        routeOutlet={<ToolFeedbackOutlet scope={scope} />}
       />
     </ToolProvider>
   )
@@ -155,10 +156,11 @@ function ToolRoute({
   attempt: number
   retry: () => void
 }) {
-  const { id, '*': page = '' } = useParams()
+  const { id } = useParams()
   const tool = tools.find(item => item.id === (id ?? 'home'))
-  if (!tool || (tool.apiVersion === 1 && !tool.pages?.some(item => item.path === page))) {
-    return <Status host={host} kind="missing" />
+  if (!tool) return <Status host={host} kind="missing" />
+  if (!supportsToolApi(tool.apiVersion)) {
+    return <Status host={host} kind="incompatible" retry={retry} />
   }
 
   // 切换工具、升级版本或重试时重新挂载边界，清除上次的渲染错误。
@@ -179,7 +181,12 @@ export default function App() {
   // 插件持有稳定的宿主对象，调用 navigate 时仍使用当前路由的导航函数。
   const navigateRef = useRef(navigate)
   navigateRef.current = navigate
-  const host = useMemo(() => createHost((path, options) => navigateRef.current(path, options)), [])
+  const [feedback] = useState(() => new FeedbackStore())
+  const [scope] = useState(() => feedback.createScope())
+  const host = useMemo(
+    () => createHost((path, options) => navigateRef.current(path, options), scope.ui),
+    [scope],
+  )
   const { locale } = useHost(host)
 
   const [tools, setTools] = useState<RemoteTool[]>([])
@@ -214,29 +221,35 @@ export default function App() {
   const playground = import.meta.env.VITE_PLAYGROUND_TOOL
 
   return (
-    <Routes>
-      <Route
-        element={
-          <Shell host={host} tools={tools}>
-            {status === 'ready' ? undefined : (
-              <Status host={host} kind={status} retry={status === 'registry' ? retry : undefined} />
-            )}
-          </Shell>
-        }
-      >
+    <FeedbackRoot store={feedback} scope={scope} locale={locale}>
+      <Routes>
         <Route
-          index
           element={
-            playground && playground !== 'home' ? (
-              <Navigate replace to={'/tools/' + playground} />
-            ) : (
-              route
-            )
+            <Shell host={host} tools={tools}>
+              {status === 'ready' ? undefined : (
+                <Status
+                  host={host}
+                  kind={status}
+                  retry={status === 'registry' ? retry : undefined}
+                />
+              )}
+            </Shell>
           }
-        />
-        <Route path="tools/:id/*" element={route} />
-        <Route path="*" element={route} />
-      </Route>
-    </Routes>
+        >
+          <Route
+            index
+            element={
+              playground && playground !== 'home' ? (
+                <Navigate replace to={'/tools/' + playground} />
+              ) : (
+                route
+              )
+            }
+          />
+          <Route path="tools/:id/*" element={route} />
+          <Route path="*" element={route} />
+        </Route>
+      </Routes>
+    </FeedbackRoot>
   )
 }

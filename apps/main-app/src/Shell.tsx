@@ -20,6 +20,8 @@ import {
   type ToolManifest,
 } from '@sloppy/tools-dev-sdk'
 import {
+  Button,
+  Tooltip,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
@@ -129,8 +131,8 @@ function ToolTree({ group, depth = 0, ...props }: TreeProps) {
 
         return (
           <li key={child.path}>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               className="shell-nav-row shell-folder"
               aria-expanded={open}
               aria-controls={groupId}
@@ -144,7 +146,7 @@ function ToolTree({ group, depth = 0, ...props }: TreeProps) {
                 size={13}
                 aria-hidden="true"
               />
-            </button>
+            </Button>
             <div id={groupId} hidden={!open}>
               <ToolTree group={child} depth={depth + 1} {...props} />
             </div>
@@ -175,13 +177,13 @@ function LanguageSelector({ locale, host }: { locale: Locale; host: HostAPI }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="shell-locale" type="button" aria-label={label + ' · ' + language}>
+        <Button variant="ghost" className="shell-locale" aria-label={label + ' · ' + language}>
           <span className="shell-globe">
             <Globe2 size={18} strokeWidth={1.65} aria-hidden="true" />
           </span>
           <span>{language}</span>
           <ChevronsUpDown size={14} className="shell-locale-chevron" aria-hidden="true" />
-        </button>
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         side="top"
@@ -231,7 +233,9 @@ function ShellLayout({ host, tools, children }: ShellProps) {
   const active = home ? undefined : tools.find(tool => tool.id === activeId)
   const current = home ? tools.find(tool => tool.id === 'home') : active
   const page = matchRoutes(
-    (current?.pages ?? []).filter(item => item.path).map(item => ({ path: item.path, handle: item })),
+    (current?.pages ?? [])
+      .filter(item => item.path)
+      .map(item => ({ path: item.path, handle: item })),
     home ? pathname : '/' + segments.join('/'),
   )?.at(-1)?.route.handle
 
@@ -291,9 +295,14 @@ function ShellLayout({ host, tools, children }: ShellProps) {
             <Brand onNavigate={() => setOpenMobile(false)} />
             {isMobile && (
               <SheetClose asChild>
-                <button type="button" className="shell-icon-button" aria-label={t.close}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="shell-icon-button"
+                  aria-label={t.close}
+                >
                   <X size={18} aria-hidden="true" />
-                </button>
+                </Button>
               </SheetClose>
             )}
           </header>
@@ -324,13 +333,11 @@ function ShellLayout({ host, tools, children }: ShellProps) {
       </Sidebar>
       <SidebarInset className="shell-main">
         <header className="shell-toolbar">
-          <SidebarTrigger
-            aria-label={t.toggle}
-            title={t.toggle}
-            className="shell-icon-button shell-trigger"
-          >
-            <PanelLeft size={17} strokeWidth={1.7} aria-hidden="true" />
-          </SidebarTrigger>
+          <Tooltip content={t.toggle} side="bottom">
+            <SidebarTrigger aria-label={t.toggle} className="shell-icon-button shell-trigger">
+              <PanelLeft size={17} strokeWidth={1.7} aria-hidden="true" />
+            </SidebarTrigger>
+          </Tooltip>
           <span className="shell-toolbar-rule" aria-hidden="true" />
           <nav className="shell-breadcrumb" aria-label={t.path}>
             <ol>
@@ -354,22 +361,24 @@ function ShellLayout({ host, tools, children }: ShellProps) {
             </ol>
           </nav>
           {active && (
-            <button
-              type="button"
-              className="shell-icon-button shell-star"
-              data-active={isFavorite}
-              aria-label={isFavorite ? t.unsave : t.save}
-              title={isFavorite ? t.unsave : t.save}
-              aria-pressed={isFavorite}
-              onClick={() => host.toggleFavorite(active.id)}
-            >
-              <Star
-                size={17}
-                strokeWidth={1.65}
-                fill={isFavorite ? 'currentColor' : 'none'}
-                aria-hidden="true"
-              />
-            </button>
+            <Tooltip content={isFavorite ? t.unsave : t.save} side="bottom">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="shell-icon-button shell-star"
+                data-active={isFavorite}
+                aria-label={isFavorite ? t.unsave : t.save}
+                aria-pressed={isFavorite}
+                onClick={() => host.toggleFavorite(active.id)}
+              >
+                <Star
+                  size={17}
+                  strokeWidth={1.65}
+                  fill={isFavorite ? 'currentColor' : 'none'}
+                  aria-hidden="true"
+                />
+              </Button>
+            </Tooltip>
           )}
         </header>
         <div className="shell-viewport" id="main-content" tabIndex={-1} ref={viewport}>

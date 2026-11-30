@@ -1,0 +1,37 @@
+@layer components {
+  .stui-switch {
+    display: inline-flex;
+    align-items: center;
+    width: 2.4rem;
+    height: 1.4rem;
+    padding: 2px;
+    border: 1px solid var(--input);
+    border-radius: 99px;
+    background: var(--muted-foreground);
+  }
+  .stui-switch[data-state='checked'] {
+    background: var(--primary);
+    border-color: var(--primary);
+  }
+  .stui-switch:disabled {
+    opacity: 0.5;
+  }
+  .stui-switch-thumb {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--background);
+    transition: transform 0.13s;
+  }
+  .stui-switch-thumb[data-state='checked'] {
+    transform: translateX(1rem);
+  }
+  [dir='rtl'] .stui-switch-thumb[data-state='checked'] {
+    transform: translateX(-1rem);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stui-switch-thumb {
+      transition: none;
+    }
+  }
+}
