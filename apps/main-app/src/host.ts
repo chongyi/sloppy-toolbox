@@ -1,7 +1,11 @@
 import { createStore } from 'zustand/vanilla'
-import type { Catalog, HostAPI, HostState, Locale } from '@sloppy/tools-dev-sdk'
+import {
+  createToolStateRegistry, type Catalog, type HostAPI, type HostState,
+  type Locale, type ToolHostAPI, type ToolManifest,
+} from '@sloppy/tools-dev-sdk'
 
 const preferenceKey = 'sloppy-toolbox.preferences.v1'
+const sessions = new WeakMap<HostAPI, ReturnType<typeof createToolStateRegistry>>()
 
 type Preferences = Pick<HostState, 'locale' | 'favorites' | 'recent'>
 
@@ -52,8 +56,8 @@ export function markOpened(id: string) {
 }
 
 /** 将共享状态和当前路由的导航函数封装为插件使用的宿主接口。 */
-export function createHost(navigate: (path: string) => void): HostAPI {
-  return {
+export function createHost(navigate: HostAPI['navigate']): HostAPI {
+  const host: HostAPI = {
     getSnapshot: store.getState,
     subscribe: store.subscribe,
     navigate,
@@ -77,4 +81,13 @@ export function createHost(navigate: (path: string) => void): HostAPI {
       return catalog
     },
   }
+  sessions.set(host, createToolStateRegistry())
+  return host
+}
+
+/** 工具只接收自己的状态空间。注册表的所有者是本次宿主实例。 */
+export function scopeHost(host: HostAPI, tool: ToolManifest): ToolHostAPI {
+  const scopes = sessions.get(host)
+  if (!scopes) throw new Error('Unknown toolbox host.')
+  return { ...host, tool, state: scopes.forTool(tool.id) }
 }

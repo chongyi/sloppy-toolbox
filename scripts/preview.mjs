@@ -46,7 +46,12 @@ createServer(async (request, response) => {
     const exists = await stat(file).catch(() => undefined)
     if (!exists?.isFile()) {
       // 工具深链交给宿主路由，缺失的脚本、样式等静态资源应返回 404。
-      const pageRoute = pathname === '/' || /^\/tools(?:\/[^/.]+)*\/?$/.test(pathname)
+      const assetRoute = /^\/(?:assets|plugins)(?:\/|$)/.test(pathname)
+      const htmlRequest = request.headers.accept?.includes('text/html')
+      const rootFile = !pathname.slice(1).includes('/') && Boolean(extname(pathname))
+      const pageRoute = !assetRoute && (
+        pathname === '/' || (htmlRequest && !rootFile) || /^\/tools(?:\/[^/.]+)*\/?$/.test(pathname)
+      )
       if (!pageRoute) {
         response.writeHead(404).end()
         return

@@ -26,6 +26,9 @@ importers:
       '@playwright/test':
         specifier: ^1.58.0
         version: 1.65.1
+      '@sloppy/tools-dev-sdk':
+        specifier: workspace:*
+        version: link:packages/tools-dev-sdk
       '@types/node':
         specifier: ^22.18.0
         version: 22.20.7
@@ -121,6 +124,9 @@ importers:
       react:
         specifier: ^19.0.0
         version: 19.3.1
+      react-router:
+        specifier: ^7.18.0
+        version: 7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
   packages/ui-sdk:
     dependencies:

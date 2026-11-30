@@ -15,12 +15,15 @@ pnpm dev
 
 ## 新增工具
 
-以 `tools/example-tool` 为起点，在 `tools/<id>` 创建独立包。目录名与清单 ID 一致。创建或新增 workspace 依赖后运行 `pnpm install`，重启开发服务以发现新包。
+可用脚手架生成最小工具包，然后直接在 playground 开发。
 
-1. 在 `tool.json` 声明稳定 ID、双语名称、发布版本、SDK 主版本、分类路径及页面。分类可以任意嵌套。默认页使用空路径，子页如 `password` 可直接访问 `/tools/<id>/password`。
-2. 在 `src/plugin.tsx` 默认导出 `defineTool({ pages })`。页面接收 `host`，通过 `useHost(host)` 订阅语言与偏好，通过 `host.navigate` 导航。插件级订阅可在 `activate(host)` 创建，并返回清理函数。页面级 Worker 和事件监听器在页面卸载时释放。
-3. 使用 `@sloppy/ui-sdk` 的组件和设计令牌。工具的专属样式由插件入口引入；使用自己命名的类以避免全局选择器影响其他工具。
-4. 在包的 Vite 配置中导出 `defineToolConfig(import.meta.url)`。运行 `pnpm --filter @sloppy/tool-<id> build` 即可独立生成工具的 `dist/`。
+```sh
+pnpm create:tool json-viewer --zh "JSON 查看器" --en "JSON viewer"
+pnpm install
+pnpm playground json-viewer
+```
+
+单页工具只需从入口导出 `defineTool(Page)`。多页工具可声明相对路由，组件可按需使用翻译、宿主能力和会话状态。目录建议、可运行示例、状态保留规则及 v1 迁移说明见[工具开发指南](docs/tool-development.md)。
 
 工具可以在自己的样式入口编译 Tailwind utilities。将下列内容放入工具的 `src/tool.css` 并在插件入口导入，可将工具新增的类随该版本发布。
 

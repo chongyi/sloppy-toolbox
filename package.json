@@ -10,11 +10,13 @@
     "preview": "node scripts/preview.mjs",
     "registry": "node scripts/registry.mjs",
     "playground": "pnpm --filter @sloppy/plugin-playground dev",
+    "create:tool": "node scripts/create-tool.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.base.json",
-    "test": "node --import tsx --test tools/*/tests/*.test.ts",
+    "test": "node --import tsx --test packages/tools-dev-sdk/tests/*.test.ts tools/*/tests/*.test.ts scripts/tests/*.test.mjs",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@sloppy/tools-dev-sdk": "workspace:*",
     "@playwright/test": "^1.58.0",
     "@types/node": "^22.18.0",
     "@types/react": "^19.2.0",

@@ -1,9 +1,11 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router'
-import { API_VERSION, useHost, type HostAPI, type ToolPlugin } from '@sloppy/tools-dev-sdk'
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router'
+import {
+  supportsToolApi, ToolProvider, ToolRouter, useHost, type HostAPI, type ToolPlugin,
+} from '@sloppy/tools-dev-sdk'
 import { Button } from '@sloppy/ui-sdk'
 import Shell from './Shell'
-import { createHost, markOpened, store } from './host'
+import { createHost, markOpened, scopeHost, store } from './host'
 import { importPlugin, readRegistry, type RemoteTool } from './registry'
 
 const messages = {
@@ -69,20 +71,24 @@ function Opened({ id }: { id: string }) {
 /** 管理插件的激活与清理，同一工具内切换子页时复用已激活的插件。 */
 function ActiveTool({
   tool,
-  page,
+  basename,
   host,
   retry,
 }: {
   tool: RemoteTool
-  page: string
+  basename: string
   host: HostAPI
   retry: () => void
 }) {
   const [plugin, setPlugin] = useState<ToolPlugin>()
   const [failed, setFailed] = useState(false)
+  const scopedHost = useMemo(() => scopeHost(host, tool), [host, tool])
+  const location = useLocation()
+  const { '*': page = '' } = useParams()
+  const navigate = useNavigate()
 
   useEffect(() => {
-    if (tool.apiVersion !== API_VERSION) return
+    if (!supportsToolApi(tool.apiVersion)) return
 
     // 远程模块可能在用户离开后才返回，只有当前挂载的工具可以激活它。
     let active = true
@@ -93,7 +99,7 @@ function ActiveTool({
       .then(loaded => {
         if (!active) return
 
-        cleanup = loaded.activate?.(host)
+        cleanup = loaded.activate?.(scopedHost)
         setPlugin(loaded)
       })
       .catch(() => {
@@ -104,22 +110,37 @@ function ActiveTool({
       active = false
       cleanup?.()
     }
-  }, [tool, host])
+  }, [tool, scopedHost])
 
-  if (tool.apiVersion !== API_VERSION) {
+  if (!supportsToolApi(tool.apiVersion)) {
     return <Status host={host} kind="incompatible" retry={retry} />
   }
   if (failed) return <Status host={host} kind="load" retry={retry} />
   if (!plugin) return <Status host={host} kind="wait" />
 
-  const Page = plugin.pages[page]
-  if (!Page) return <Status host={host} kind="missing" />
+  if (tool.apiVersion === 1) {
+    if (!plugin.pages || !Object.hasOwn(plugin.pages, page)) return <Status host={host} kind="missing" />
+    const Page = plugin.pages[page]
+    return (
+      <ToolProvider host={scopedHost}>
+        <Page key={page} host={scopedHost} />
+        <Opened id={tool.id} />
+      </ToolProvider>
+    )
+  }
 
   return (
-    <>
-      <Page key={page} host={host} />
-      <Opened id={tool.id} />
-    </>
+    <ToolProvider host={scopedHost}>
+      <ToolRouter
+        plugin={plugin}
+        host={scopedHost}
+        basename={basename}
+        location={location}
+        go={navigate}
+        notFound={<Status host={host} kind="missing" />}
+        matched={<Opened id={tool.id} />}
+      />
+    </ToolProvider>
   )
 }
 
@@ -134,9 +155,9 @@ function ToolRoute({
   attempt: number
   retry: () => void
 }) {
-  const { id = 'home', '*': page = '' } = useParams()
-  const tool = tools.find(item => item.id === id)
-  if (!tool || !tool.pages.some(item => item.path === page)) {
+  const { id, '*': page = '' } = useParams()
+  const tool = tools.find(item => item.id === (id ?? 'home'))
+  if (!tool || (tool.apiVersion === 1 && !tool.pages?.some(item => item.path === page))) {
     return <Status host={host} kind="missing" />
   }
 
@@ -146,7 +167,7 @@ function ToolRoute({
       key={tool.id + tool.version + attempt}
       fallback={<Status host={host} kind="load" retry={retry} />}
     >
-      <ActiveTool tool={tool} page={page} host={host} retry={retry} />
+      <ActiveTool tool={tool} basename={id ? '/tools/' + id : '/'} host={host} retry={retry} />
     </RenderBoundary>
   )
 }
@@ -158,7 +179,7 @@ export default function App() {
   // 插件持有稳定的宿主对象，调用 navigate 时仍使用当前路由的导航函数。
   const navigateRef = useRef(navigate)
   navigateRef.current = navigate
-  const host = useMemo(() => createHost(path => navigateRef.current(path)), [])
+  const host = useMemo(() => createHost((path, options) => navigateRef.current(path, options)), [])
   const { locale } = useHost(host)
 
   const [tools, setTools] = useState<RemoteTool[]>([])
@@ -214,7 +235,7 @@ export default function App() {
           }
         />
         <Route path="tools/:id/*" element={route} />
-        <Route path="*" element={<Status host={host} kind="missing" />} />
+        <Route path="*" element={route} />
       </Route>
     </Routes>
   )

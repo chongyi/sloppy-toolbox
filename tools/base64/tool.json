@@ -1,7 +1,7 @@
 {
   "id": "base64",
-  "version": "1.0.0",
-  "apiVersion": 1,
+  "version": "1.1.0",
+  "apiVersion": 2,
   "name": { "zh-CN": "Base64 编解码", "en": "Base64 codec" },
   "description": {
     "zh-CN": "在 UTF-8 文本与 Base64 编码之间转换。",
@@ -12,6 +12,5 @@
   "category": [
     { "id": "text", "name": { "zh-CN": "文本处理", "en": "Text processing" } },
     { "id": "encoding", "name": { "zh-CN": "编码转换", "en": "Encoding" } }
-  ],
-  "pages": [{ "path": "", "name": { "zh-CN": "Base64 编解码", "en": "Base64 codec" } }]
+  ]
 }

@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Link, Outlet, useLocation } from 'react-router'
+import { Link, Outlet, matchRoutes, useLocation } from 'react-router'
 import {
   toolPath,
   useHost,
@@ -226,10 +226,14 @@ function ShellLayout({ host, tools, children }: ShellProps) {
   const { pathname } = useLocation()
   const t = copy[locale]
 
-  const home = pathname === '/'
   const [, base, activeId, ...segments] = pathname.split('/')
-  const active = !home && base === 'tools' ? tools.find(tool => tool.id === activeId) : undefined
-  const page = active?.pages.find(page => page.path && page.path === segments.join('/'))
+  const home = base !== 'tools'
+  const active = home ? undefined : tools.find(tool => tool.id === activeId)
+  const current = home ? tools.find(tool => tool.id === 'home') : active
+  const page = matchRoutes(
+    (current?.pages ?? []).filter(item => item.path).map(item => ({ path: item.path, handle: item })),
+    home ? pathname : '/' + segments.join('/'),
+  )?.at(-1)?.route.handle
 
   const tree = useMemo(() => groupTools(tools), [tools])
   const [closed, setClosed] = useState<Set<string>>(() => new Set())
@@ -238,7 +242,7 @@ function ShellLayout({ host, tools, children }: ShellProps) {
 
   const isFavorite = !!active && favorites.includes(active.id)
   const crumbs = home
-    ? [t.home]
+    ? [t.home, ...(page ? [page.name[locale]] : [])]
     : active
       ? [
           ...active.category.map(category => category.name[locale]),

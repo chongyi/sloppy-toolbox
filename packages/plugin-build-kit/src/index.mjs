@@ -9,6 +9,7 @@ import { configDirectory, discoverTools, readTool, registry } from './registry.m
 const shared = {
   react: { singleton: true, requiredVersion: '^19.2.0' },
   'react-dom': { singleton: true, requiredVersion: '^19.2.0' },
+  '@sloppy/tools-dev-sdk': { singleton: true, requiredVersion: '^2.0.0' },
 }
 
 const playgroundCache = process.env.VITE_PLAYGROUND_TOOL

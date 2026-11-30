@@ -1,6 +1,6 @@
 import { loadRemote, registerRemotes } from '@module-federation/runtime'
 import {
-  API_VERSION,
+  supportsToolApi,
   type Localized,
   type ToolManifest,
   type ToolPlugin,
@@ -37,10 +37,11 @@ function isRemoteTool(value: unknown): value is RemoteTool {
     value.category.every(
       group => isRecord(group) && typeof group.id === 'string' && isLocalized(group.name),
     ) &&
-    Array.isArray(value.pages) &&
-    value.pages.every(
-      page => isRecord(page) && typeof page.path === 'string' && isLocalized(page.name),
-    )
+    ((value.apiVersion !== 1 && value.pages === undefined) ||
+      (Array.isArray(value.pages) &&
+        value.pages.every(
+          page => isRecord(page) && typeof page.path === 'string' && isLocalized(page.name),
+        )))
   )
 }
 
@@ -65,7 +66,7 @@ const pending = new Map<string, Promise<ToolPlugin>>()
  * 加载失败时清除对应缓存，用户重试后可重新请求同一入口。
  */
 export function importPlugin(tool: RemoteTool): Promise<ToolPlugin> {
-  if (tool.apiVersion !== API_VERSION) throw new Error('incompatible')
+  if (!supportsToolApi(tool.apiVersion)) throw new Error('incompatible')
 
   const entry = new URL(tool.entry, window.location.href).href
   const key = tool.remoteName + '@' + entry
@@ -75,7 +76,9 @@ export function importPlugin(tool: RemoteTool): Promise<ToolPlugin> {
   registerRemotes([{ name: tool.remoteName, entry, type: 'module' }], { force: true })
   const request = loadRemote<{ default: ToolPlugin }>(tool.remoteName + '/plugin')
     .then(module => {
-      if (!module?.default?.pages) throw new Error('Invalid tool module')
+      if (!module?.default || (!Array.isArray(module.default.routes) && !module.default.pages)) {
+        throw new Error('Invalid tool module')
+      }
 
       return module.default
     })

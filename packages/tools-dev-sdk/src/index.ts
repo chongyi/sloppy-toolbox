@@ -1,7 +1,22 @@
 import { useSyncExternalStore, type ComponentType } from 'react'
+import type { ToolRoute } from './router'
+import type { ToolStateScope } from './state'
 
-/** 宿主支持的插件协议主版本。工具清单的 `apiVersion` 必须与此值相同。 */
-export const API_VERSION = 1
+export { ToolProvider, useToolHost, useToolLocale } from './context'
+export { createToolI18n } from './i18n'
+export {
+  Link, NavLink, Outlet, ToolRouter,
+  useLocation, useNavigate, useParams, useSearchParams,
+  type ToolRoute,
+} from './router'
+export { createToolStateRegistry, useToolState, type ToolStateScope, type ToolStateCell } from './state'
+
+/** 新工具使用的协议版本。宿主也能加载已发布的 v1 插件。 */
+export const API_VERSION = 2
+
+export function supportsToolApi(version: number): boolean {
+  return version === 1 || version === API_VERSION
+}
 
 export type Locale = 'zh-CN' | 'en'
 
@@ -26,8 +41,8 @@ export interface ToolManifest {
   icon: string
   /** 侧栏中的分类路径，按根节点到叶节点排列。 */
   category: Category[]
-  /** 页面路径相对于工具入口，空字符串表示默认页。 */
-  pages: { path: string; name: Localized }[]
+  /** 可选的面包屑文案。页面路径相对于工具入口，空字符串表示默认页。 */
+  pages?: { path: string; name: Localized }[]
 }
 
 /** 首页目录中的分组，成员通过工具清单的 ID 关联。 */
@@ -57,32 +72,40 @@ export interface HostAPI {
   getSnapshot(): HostState
   /** 状态更新时通知监听器，并返回取消本次订阅的函数。 */
   subscribe(listener: () => void): () => void
-  navigate(path: string): void
+  navigate(path: string, options?: { replace?: boolean; state?: unknown }): void
   setLocale(locale: Locale): void
   toggleFavorite(id: string): void
   /** 加载首页目录。调用方可通过 signal 在页面卸载时取消请求。 */
   loadCatalog(signal?: AbortSignal): Promise<Catalog>
 }
 
-/** 宿主渲染工具页面时传入的属性。 */
+/** 活动工具可访问的元数据与独立的会话状态空间。 */
+export interface ToolHostAPI extends HostAPI {
+  readonly tool: ToolManifest
+  readonly state: ToolStateScope
+}
+
+/** 页面可通过属性获取宿主，也可直接调用 useToolHost()。 */
 export interface ToolPageProps {
-  host: HostAPI
+  host: ToolHostAPI
 }
 
 /** 工具模块的默认导出，提供页面组件和可选的激活钩子。 */
-export interface ToolPlugin {
-  /** 键对应清单中的页面相对路径，默认页使用空字符串。 */
-  pages: Record<string, ComponentType<ToolPageProps>>
+export type ToolPlugin = (
+  | { routes: ToolRoute[]; pages?: never }
+  | { pages: Record<string, ComponentType<ToolPageProps>>; routes?: never }
+) & {
   /**
    * 宿主加载当前工具后、渲染其页面前调用。
    * 可返回清理函数，在本次激活结束时释放插件级订阅等资源。
    */
-  activate?(host: HostAPI): void | (() => void)
+  activate?(host: ToolHostAPI): void | (() => void)
 }
 
-/** 为插件定义提供类型检查，并原样返回传入对象供工具默认导出。 */
-export function defineTool(plugin: ToolPlugin): ToolPlugin {
-  return plugin
+/** 单页可直接传页面组件；多页可声明路由树。兼容 v1 的 pages 入口。 */
+export function defineTool(definition: ToolPlugin | ComponentType<ToolPageProps>): ToolPlugin {
+  if ('pages' in definition || 'routes' in definition) return definition
+  return { routes: [{ index: true, Component: definition }] }
 }
 
 /** 订阅宿主快照，让 React 页面随语言、工具列表或偏好变更重新渲染。 */
@@ -91,9 +114,13 @@ export function useHost(host: HostAPI): HostState {
 }
 
 /**
- * 生成可交给宿主导航或链接使用的站内路径。`home` 始终指向根路径。
- * @param page 清单中的相对页面路径，省略时指向工具默认页。
+ * 生成跨工具链接。主页插件挂在站点根目录，其他工具挂在 /tools/<id>。
+ * @param page 工具内的页面路径，省略时指向该工具首页。
  */
 export function toolPath(id: string, page = ''): string {
-  return id === 'home' ? '/' : '/tools/' + id + (page ? '/' + page : '')
+  const mount = id === 'home' ? '' : '/tools/' + id
+  const path = page.replace(/^\/+/, '')
+  if (!path) return mount || '/'
+  if (path.startsWith('?') || path.startsWith('#')) return (mount || '/') + path
+  return mount + '/' + path
 }

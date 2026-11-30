@@ -1,0 +1,15 @@
+export default {
+  encode: '编码',
+  decode: '解码',
+  alphabet: '编码格式',
+  standard: '标准 Base64',
+  text: 'UTF-8 文本',
+  encoded: 'Base64 编码',
+  result: '转换结果',
+  enterText: '输入或粘贴要编码的文本…',
+  enterCode: '粘贴要解码的 Base64…',
+  encodeAction: '编码文本',
+  decodeAction: '解码文本',
+  'invalid-base64': '输入不符合所选的 Base64 格式，请检查字符和填充。',
+  'invalid-utf8': '解码成功，但这些字节无法表示有效的 UTF-8 文本。',
+} as const

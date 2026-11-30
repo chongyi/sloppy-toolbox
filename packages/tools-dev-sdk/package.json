@@ -1,8 +1,9 @@
 {
   "name": "@sloppy/tools-dev-sdk",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "private": true,
   "exports": "./src/index.ts",
+  "dependencies": { "react-router": "^7.18.0" },
   "peerDependencies": { "react": "^19.0.0" }
 }

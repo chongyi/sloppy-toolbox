@@ -102,7 +102,7 @@ test('incompatible and missing remotes leave the shell usable', async ({ page, r
   await page.route('**/registry.json', async route => {
     const response = await route.fetch()
     const registry = await response.json()
-    registry.tools.find((tool: { id: string }) => tool.id === 'text-length').apiVersion = 2
+    registry.tools.find((tool: { id: string }) => tool.id === 'text-length').apiVersion = 999
     registry.tools.push({ id: 'broken-listing', category: null })
     await route.fulfill({ json: registry })
   })
