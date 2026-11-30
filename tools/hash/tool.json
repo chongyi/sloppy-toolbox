@@ -1,0 +1,39 @@
+{
+  "id": "hash",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "name": { "zh-CN": "哈希工具", "en": "Hash tools" },
+  "description": {
+    "zh-CN": "计算文本摘要，生成或验证密码哈希。",
+    "en": "Calculate text digests and generate or verify password hashes."
+  },
+  "icon": "hash",
+  "keywords": [
+    "hash",
+    "digest",
+    "md5",
+    "sha1",
+    "sha-1",
+    "sha2",
+    "sha-2",
+    "sha224",
+    "sha-224",
+    "sha256",
+    "sha-256",
+    "sha384",
+    "sha-384",
+    "sha512",
+    "sha-512",
+    "argon2id",
+    "bcrypt",
+    "散列"
+  ],
+  "category": [
+    { "id": "development", "name": { "zh-CN": "开发工具", "en": "Developer tools" } },
+    { "id": "checksum", "name": { "zh-CN": "校验", "en": "Checksums" } }
+  ],
+  "pages": [
+    { "path": "", "name": { "zh-CN": "文本摘要", "en": "Text digest" } },
+    { "path": "password", "name": { "zh-CN": "密码哈希", "en": "Password hash" } }
+  ]
+}

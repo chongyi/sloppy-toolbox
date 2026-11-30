@@ -1,0 +1,57 @@
+:root {
+  color-scheme: light dark;
+
+  --font-ui:
+    'DM Sans Variable', 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont,
+    sans-serif;
+  --font-code: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+
+  --background: light-dark(#ffffff, #171d27);
+  --foreground: light-dark(#1c2431, #e8edf6);
+  --card: light-dark(#ffffff, #1c2330);
+  --card-foreground: var(--foreground);
+  --popover: light-dark(#ffffff, #252e3e);
+  --popover-foreground: var(--foreground);
+  --border: light-dark(#dfe4eb, #343e4e);
+  --input: light-dark(#d4dbe5, #4c596e);
+  --muted: light-dark(#f3f5f8, #262f3d);
+  --muted-foreground: light-dark(#657185, #a0aec2);
+  --primary: light-dark(#2858e4, #91acff);
+  --primary-foreground: light-dark(#ffffff, #101d40);
+  --secondary: light-dark(#edf1fa, #293448);
+  --secondary-foreground: light-dark(#354560, #d5e0f4);
+  --accent: light-dark(#eaf0fd, #2a395a);
+  --accent-foreground: light-dark(#214ec7, #b8ccff);
+  --destructive: light-dark(#b9363e, #f59ea2);
+  --ring: light-dark(#6489f0, #97b0fe);
+
+  --radius: 0.625rem;
+  --space-control: 0.5rem;
+  --space-group: 1rem;
+  --space-panel: clamp(1rem, 2.8vw, 1.8rem);
+  --space-section: 2rem;
+
+  --sidebar: light-dark(#f4f6f9, #121720);
+  --sidebar-foreground: light-dark(#354054, #c1cada);
+  --sidebar-accent: light-dark(#e3eafb, #263452);
+  --sidebar-accent-foreground: light-dark(#244ebd, #afc5ff);
+  --sidebar-border: light-dark(#dce2ea, #2c3543);
+  --sidebar-ring: var(--ring);
+
+  --tool-blue-bg: light-dark(#eaf0ff, #263756);
+  --tool-blue-fg: light-dark(#3e5cd5, #adbeff);
+  --tool-green-bg: light-dark(#e0f4ed, #1c3d36);
+  --tool-green-fg: light-dark(#197c64, #8ddabd);
+  --tool-amber-bg: light-dark(#fff0dc, #473723);
+  --tool-amber-fg: light-dark(#a86919, #e8bd7e);
+}
+
+.dark,
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+.light,
+[data-theme='light'] {
+  color-scheme: light;
+}

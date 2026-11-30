@@ -1,0 +1,48 @@
+.length-tool {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.length-tool > .tool-header {
+  margin: 0;
+}
+
+.length-input,
+.length-metric {
+  padding: clamp(1rem, 3vw, 1.6rem);
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  background: var(--card);
+}
+
+.length-results {
+  display: grid;
+  gap: 0.7rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.4rem), 1fr));
+  margin: 0;
+}
+
+.length-metric {
+  min-width: 0;
+  padding: 1.1rem;
+}
+
+.length-metric dt {
+  color: var(--muted-foreground);
+  font-size: 0.82rem;
+}
+
+.length-metric dd {
+  margin: 0.6rem 0 0;
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  line-height: 1.1;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.length-metric:first-child dd {
+  color: var(--primary);
+}

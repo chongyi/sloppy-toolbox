@@ -1,0 +1,125 @@
+import { expect, test } from '@playwright/test'
+
+test('directory filtering, collections, recent visits and stars', async ({ page }) => {
+  const entries: string[] = []
+  page.on('request', request => {
+    if (request.url().endsWith('/remoteEntry.js')) entries.push(request.url())
+  })
+
+  await page.goto('/')
+  const cards = page.getByRole('article')
+  await expect(cards).toHaveCount(3)
+  expect(entries).toHaveLength(1)
+  expect(entries[0]).toContain('/plugins/home/')
+
+  await page.keyboard.press('/')
+  const search = page.getByRole('textbox', { name: /搜索工具/ })
+  await expect(search).toBeFocused()
+  await search.fill('bcrypt')
+  await expect(cards).toHaveCount(1)
+  await expect(cards).toContainText('哈希工具')
+
+  await search.fill('Base64')
+  await expect(cards).toHaveCount(1)
+  await cards.getByRole('button', { name: /标星/ }).click()
+  await page.getByRole('button', { name: /已标星/ }).click()
+  await expect(cards).toHaveCount(1)
+  await cards.getByRole('link').click()
+  await expect(page.getByLabel('UTF-8 文本', { exact: true })).toBeVisible()
+
+  await page.goBack()
+  await page.getByRole('button', { name: /最近使用/ }).click()
+  await expect(cards).toHaveCount(1)
+  await page.reload()
+  await page.getByRole('button', { name: /已标星/ }).click()
+  await expect(cards).toHaveCount(1)
+
+  await page.getByRole('button', { name: '下一个专题' }).click()
+  await page.getByRole('button', { name: '浏览专题' }).click()
+  await expect(cards).toHaveCount(2)
+
+  await page.getByRole('button', { name: '清除筛选' }).click()
+  await page.getByRole('button', { name: '筛选', exact: true }).click()
+  await page.getByRole('combobox', { name: '处理对象', exact: true }).selectOption('password')
+  await expect(cards).toHaveCount(1)
+  await expect(cards).toContainText('哈希工具')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('combobox', { name: '处理对象', exact: true })).toBeHidden()
+})
+
+test('edition of catalog changes topics independently of navigation', async ({ page }) => {
+  await page.route('**/catalog.json', async route => {
+    const response = await route.fetch()
+    const catalog = await response.json()
+    catalog.topics[0].name['zh-CN'] = '精选编码'
+    catalog.topics[0].tools = ['base64']
+    await route.fulfill({ json: catalog })
+  })
+
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: '精选编码' })).toBeVisible()
+  await page.getByRole('button', { name: '浏览专题' }).click()
+  await expect(page.getByRole('article')).toHaveCount(1)
+  await expect(
+    page.getByRole('navigation', { name: '工具导航' }).getByRole('link', { name: '哈希工具' }),
+  ).toBeVisible()
+})
+
+test('deep links expand three nested categories and retain mobile navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/registry.json', async route => {
+    const response = await route.fetch()
+    const registry = await response.json()
+    registry.tools
+      .find((tool: { id: string }) => tool.id === 'hash')
+      .category.push({
+        id: 'digests',
+        name: { 'zh-CN': '散列算法', en: 'Hashing' },
+      })
+    await route.fulfill({ json: registry })
+  })
+
+  await page.goto('/tools/hash/password')
+  await expect(page.getByRole('navigation', { name: '面包屑' })).toContainText('散列算法')
+
+  await page.getByRole('button', { name: '切换侧栏' }).click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet.getByRole('button', { name: '散列算法' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  )
+  await sheet.getByRole('link', { name: 'Base64 编解码' }).click()
+  await expect(sheet).toBeHidden()
+  await expect(page).toHaveURL(/\/tools\/base64$/)
+
+  await page.goBack()
+  await expect(page.getByRole('navigation', { name: '面包屑' })).toContainText('密码哈希')
+})
+
+test('incompatible and missing remotes leave the shell usable', async ({ page, request }) => {
+  expect((await request.get('/plugins/base64/missing/remoteEntry.js')).status()).toBe(404)
+
+  await page.route('**/registry.json', async route => {
+    const response = await route.fetch()
+    const registry = await response.json()
+    registry.tools.find((tool: { id: string }) => tool.id === 'text-length').apiVersion = 2
+    registry.tools.push({ id: 'broken-listing', category: null })
+    await route.fulfill({ json: registry })
+  })
+
+  await page.goto('/tools/text-length')
+  await expect(page.getByRole('alert')).toContainText('此工具需要其他版本的宿主')
+
+  await page.route('**/plugins/base64/**/remoteEntry.js', route =>
+    route.fulfill({ status: 404, body: '' }),
+  )
+  const nav = page.getByRole('navigation', { name: '工具导航' })
+  await nav.getByRole('link', { name: 'Base64 编解码' }).click()
+  await expect(page.getByRole('alert')).toContainText('工具加载失败')
+
+  await page.unroute('**/plugins/base64/**/remoteEntry.js')
+  await page.getByRole('button', { name: '重试' }).click()
+  await expect(page.getByLabel('UTF-8 文本', { exact: true })).toBeVisible()
+  await nav.getByRole('link', { name: '主页' }).click()
+  await expect(page.getByRole('article')).toHaveCount(3)
+})

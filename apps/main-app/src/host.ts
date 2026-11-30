@@ -1,0 +1,80 @@
+import { createStore } from 'zustand/vanilla'
+import type { Catalog, HostAPI, HostState, Locale } from '@sloppy/tools-dev-sdk'
+
+const preferenceKey = 'sloppy-toolbox.preferences.v1'
+
+type Preferences = Pick<HostState, 'locale' | 'favorites' | 'recent'>
+
+function ids(value: unknown): string[] {
+  return Array.isArray(value)
+    ? [...new Set(value.filter((id): id is string => typeof id === 'string'))]
+    : []
+}
+
+function readPreferences(): Preferences {
+  try {
+    const saved = JSON.parse(localStorage.getItem(preferenceKey) ?? '{}')
+
+    return {
+      locale: saved.locale === 'en' ? 'en' : 'zh-CN',
+      favorites: ids(saved.favorites),
+      recent: ids(saved.recent),
+    }
+  } catch {
+    return { locale: 'zh-CN', favorites: [], recent: [] }
+  }
+}
+
+/** 宿主与插件共享的状态。启动时恢复用户偏好，工具列表由注册清单填充。 */
+export const store = createStore<HostState>(() => ({ ...readPreferences(), tools: [] }))
+
+store.subscribe(({ locale, favorites, recent }, previous) => {
+  if (
+    locale === previous.locale &&
+    favorites === previous.favorites &&
+    recent === previous.recent
+  ) {
+    return
+  }
+
+  try {
+    localStorage.setItem(preferenceKey, JSON.stringify({ locale, favorites, recent }))
+  } catch {
+    // 浏览器存储不可用时，本次会话仍可从 store 读取最新偏好。
+  }
+})
+
+/** 将已打开的工具移到最近使用列表首位，跳过主页。 */
+export function markOpened(id: string) {
+  if (id !== 'home' && store.getState().recent[0] !== id) {
+    store.setState(({ recent }) => ({ recent: [id, ...recent.filter(item => item !== id)] }))
+  }
+}
+
+/** 将共享状态和当前路由的导航函数封装为插件使用的宿主接口。 */
+export function createHost(navigate: (path: string) => void): HostAPI {
+  return {
+    getSnapshot: store.getState,
+    subscribe: store.subscribe,
+    navigate,
+    setLocale: (locale: Locale) => store.setState({ locale }),
+    toggleFavorite: id =>
+      store.setState(({ favorites }) => ({
+        favorites: favorites.includes(id)
+          ? favorites.filter(item => item !== id)
+          : [...favorites, id],
+      })),
+
+    async loadCatalog(signal) {
+      const response = await fetch('/catalog.json', { cache: 'no-cache', signal })
+      if (!response.ok) throw new Error('Catalog unavailable')
+
+      const catalog: Catalog = await response.json()
+      if (![catalog.order, catalog.dimensions, catalog.topics].every(Array.isArray)) {
+        throw new Error('Invalid catalog')
+      }
+
+      return catalog
+    },
+  }
+}

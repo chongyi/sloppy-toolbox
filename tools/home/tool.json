@@ -1,0 +1,10 @@
+{
+  "id": "home",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "name": { "zh-CN": "主页", "en": "Home" },
+  "description": { "zh-CN": "浏览、查找和收藏工具", "en": "Browse, find and save tools" },
+  "icon": "home",
+  "category": [],
+  "pages": [{ "path": "", "name": { "zh-CN": "主页", "en": "Home" } }]
+}

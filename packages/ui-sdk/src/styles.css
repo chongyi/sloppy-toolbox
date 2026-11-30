@@ -1,0 +1,339 @@
+@import '@fontsource-variable/dm-sans';
+@import 'tailwindcss' source(none);
+@import '@sloppy/design-tokens/tokens.css';
+@import './theme.css';
+
+/* 工具插件会独立发布，并在各自的样式入口声明要扫描的源码。 */
+@source ".";
+@source "../../../apps/main-app/src";
+@source "../../plugin-playground/src";
+
+@layer base {
+  html {
+    font-family: var(--font-ui);
+    color: var(--foreground);
+    background: var(--background);
+  }
+
+  body {
+    margin: 0;
+  }
+
+  * {
+    box-sizing: border-box;
+    border-color: var(--border);
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+}
+
+@layer components {
+  .ui-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-control);
+    flex-shrink: 0;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-size: 0.875rem;
+    line-height: 1.2;
+    font-weight: 600;
+    white-space: nowrap;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      box-shadow 0.15s;
+  }
+
+  .ui-button > svg {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+  }
+
+  .ui-button:disabled {
+    opacity: 0.48;
+    cursor: default;
+  }
+
+  .ui-button--md {
+    min-height: 2.5rem;
+    padding: 0.5rem 1rem;
+  }
+
+  .ui-button--sm {
+    min-height: 2rem;
+    padding: 0.375rem 0.7rem;
+    font-size: 0.8125rem;
+  }
+
+  .ui-button--lg {
+    min-height: 2.75rem;
+    padding: 0.65rem 1.25rem;
+  }
+
+  .ui-button--icon {
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+  }
+
+  .ui-button--primary {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  .ui-button--primary:hover:enabled {
+    background: color-mix(in srgb, var(--primary), black 10%);
+  }
+
+  .ui-button--outline {
+    background: var(--background);
+    border-color: var(--border);
+    color: var(--foreground);
+  }
+
+  .ui-button--outline:hover:enabled,
+  .ui-button--ghost:hover:enabled {
+    background: var(--muted);
+  }
+
+  .ui-button--secondary {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+
+  .ui-button--secondary:hover:enabled {
+    background: var(--accent);
+  }
+
+  .ui-button--ghost {
+    color: var(--muted-foreground);
+    background: transparent;
+  }
+
+  .ui-button--link {
+    color: var(--primary);
+    background: transparent;
+  }
+
+  .ui-button--link:hover:enabled {
+    text-decoration: underline;
+  }
+
+  .ui-button--destructive {
+    color: var(--primary-foreground);
+    background: var(--destructive);
+  }
+
+  .ui-input,
+  .ui-textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 0.62rem 0.78rem;
+    border: 1px solid var(--input);
+    color: var(--foreground);
+    background: var(--background);
+    border-radius: 7px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .ui-input::placeholder,
+  .ui-textarea::placeholder {
+    color: var(--muted-foreground);
+    opacity: 0.85;
+  }
+
+  .ui-input:focus,
+  .ui-textarea:focus {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  .ui-input[aria-invalid='true'],
+  .ui-textarea[aria-invalid='true'] {
+    border-color: var(--destructive);
+  }
+
+  .ui-textarea {
+    min-height: 8rem;
+    resize: vertical;
+  }
+
+  .ui-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-control);
+    min-width: 0;
+  }
+
+  .ui-field-label {
+    color: var(--foreground);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .ui-tool-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    flex: 0 0 auto;
+    border-radius: 0.85rem;
+    background: var(--tool-blue-bg);
+    color: var(--tool-blue-fg);
+  }
+
+  .ui-tool-icon[data-tool='text'] {
+    background: var(--tool-green-bg);
+    color: var(--tool-green-fg);
+  }
+
+  .ui-tool-icon[data-tool='hash'] {
+    background: var(--tool-amber-bg);
+    color: var(--tool-amber-fg);
+  }
+
+  .tool-page {
+    width: min(100%, 80rem);
+    margin-inline: auto;
+    padding: clamp(1.25rem, 3.5vw, 3rem);
+  }
+
+  .tool-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-group);
+    margin: 0 0 var(--space-section);
+  }
+
+  .tool-header h1 {
+    margin: 0;
+    color: var(--foreground);
+    font-size: clamp(1.6rem, 3vw, 2.15rem);
+    font-weight: 700;
+    letter-spacing: -0.045em;
+    line-height: 1.25;
+  }
+
+  .tool-header p {
+    margin: 0.35rem 0 0;
+    color: var(--muted-foreground);
+    line-height: 1.6;
+    font-size: 0.9375rem;
+  }
+
+  .tool-panel {
+    padding: var(--space-panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card);
+  }
+
+  .tool-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  .tool-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+  }
+
+  .ui-sheet-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgb(20 28 44 / 39%);
+  }
+
+  .ui-sheet {
+    position: fixed;
+    z-index: 41;
+    inset: 0 auto 0 0;
+    width: min(18rem, 88vw);
+    background: var(--sidebar);
+    box-shadow: 10px 0 40px rgb(24 35 59 / 10%);
+  }
+
+  .ui-sheet[data-state='open'] {
+    animation: ui-slide-in 0.18s ease-out;
+  }
+
+  .ui-menu-content {
+    min-width: 11rem;
+    border: 1px solid var(--border);
+    border-radius: 0.65rem;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    padding: 0.3rem;
+    box-shadow: 0 7px 24px rgb(34 50 82 / 12%);
+    z-index: 50;
+  }
+
+  .ui-menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    border-radius: 0.35rem;
+    padding: 0.5rem 0.65rem;
+    outline: none;
+    font-size: 0.84rem;
+    cursor: pointer;
+  }
+
+  .ui-menu-item[data-highlighted] {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  @keyframes ui-slide-in {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @media (max-width: 680px) {
+    .tool-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-sheet[data-state='open'] {
+      animation: none;
+    }
+  }
+}

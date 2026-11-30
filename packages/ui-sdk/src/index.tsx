@@ -1,0 +1,88 @@
+import { Binary, Blocks, Check, Clipboard, Fingerprint, House, ScanText } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+
+import { Button } from './components/button'
+
+export { Button, type ButtonProps } from './components/button'
+export { Input } from './components/input'
+export { Textarea } from './components/textarea'
+export * from './components/sheet'
+export * from './components/sidebar'
+export * from './components/dropdown-menu'
+export { cn } from './lib/utils'
+
+const icons = { home: House, base64: Binary, text: ScanText, hash: Fingerprint }
+
+/** 显示工具清单指定的装饰图标，未识别的名称使用通用工具图标。 */
+export function ToolIcon({ name, size = 20 }: { name: string; size?: number }) {
+  const Icon = Object.hasOwn(icons, name) ? icons[name as keyof typeof icons] : Blocks
+  return <Icon aria-hidden="true" size={size} strokeWidth={1.75} />
+}
+
+/** 展示工具页面的一级标题、清单图标及可选说明。文案由页面按当前语言传入。 */
+export function ToolHeader({
+  icon,
+  title,
+  description,
+}: {
+  icon: string
+  title: string
+  description?: string
+}) {
+  return (
+    <header className="tool-header">
+      <span className="ui-tool-icon" data-tool={icon}>
+        <ToolIcon name={icon} size={25} />
+      </span>
+      <div>
+        <h1>{title}</h1>
+        {description && <p>{description}</p>}
+      </div>
+    </header>
+  )
+}
+
+/** 将字段标题与子级表单控件放进同一个 label，点击标题即可聚焦控件。 */
+export function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="ui-field">
+      <span className="ui-field-label">{label}</span>
+      {children}
+    </label>
+  )
+}
+
+/** 复制当前文本，并用指定语言提示复制结果。文本为空时禁用按钮。 */
+export function CopyButton({ value, locale }: { value: string; locale: 'zh-CN' | 'en' }) {
+  const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+  useEffect(() => {
+    setStatus('idle')
+    return () => clearTimeout(timer.current)
+  }, [value])
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value)
+      setStatus('copied')
+    } catch {
+      setStatus('failed')
+    }
+
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setStatus('idle'), 2300)
+  }
+
+  const text =
+    locale === 'en'
+      ? { idle: 'Copy', copied: 'Copied', failed: 'Copy failed' }
+      : { idle: '复制', copied: '已复制', failed: '复制失败' }
+
+  return (
+    <Button variant="outline" size="sm" onClick={copy} disabled={!value}>
+      {status === 'copied' ? <Check aria-hidden="true" /> : <Clipboard aria-hidden="true" />}
+      <span aria-live="polite">{text[status]}</span>
+    </Button>
+  )
+}

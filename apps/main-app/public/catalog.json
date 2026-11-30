@@ -1,0 +1,59 @@
+{
+  "order": ["base64", "text-length", "hash"],
+  "dimensions": [
+    {
+      "id": "purpose",
+      "name": { "zh-CN": "用途", "en": "Purpose" },
+      "options": [
+        { "id": "encode", "name": { "zh-CN": "编码转换", "en": "Encoding" }, "tools": ["base64"] },
+        {
+          "id": "analyze",
+          "name": { "zh-CN": "分析统计", "en": "Analysis" },
+          "tools": ["text-length"]
+        },
+        { "id": "verify", "name": { "zh-CN": "校验验证", "en": "Verification" }, "tools": ["hash"] }
+      ]
+    },
+    {
+      "id": "input",
+      "name": { "zh-CN": "处理对象", "en": "Input type" },
+      "options": [
+        {
+          "id": "text",
+          "name": { "zh-CN": "文本", "en": "Text" },
+          "tools": ["base64", "text-length", "hash"]
+        },
+        { "id": "password", "name": { "zh-CN": "密码", "en": "Passwords" }, "tools": ["hash"] }
+      ]
+    }
+  ],
+  "topics": [
+    {
+      "id": "everyday",
+      "name": { "zh-CN": "日常开发工具箱", "en": "The everyday developer kit" },
+      "description": {
+        "zh-CN": "从文本编码到摘要校验，常用的开发工具都在这里。",
+        "en": "Encode text, count characters and verify hashes in your browser."
+      },
+      "tools": ["base64", "text-length", "hash"]
+    },
+    {
+      "id": "unicode",
+      "name": { "zh-CN": "Unicode 文本处理", "en": "Working with Unicode" },
+      "description": {
+        "zh-CN": "转换 UTF-8 文本，查看字符、码点与字节之间的差异。",
+        "en": "Convert UTF-8 text and compare graphemes, code points and bytes."
+      },
+      "tools": ["text-length", "base64"]
+    },
+    {
+      "id": "checks",
+      "name": { "zh-CN": "摘要与密码校验", "en": "Digests and passwords" },
+      "description": {
+        "zh-CN": "计算文本摘要，生成密码哈希，或验证已有的哈希值。",
+        "en": "Calculate a text digest, generate a password hash or verify an existing one."
+      },
+      "tools": ["hash"]
+    }
+  ]
+}

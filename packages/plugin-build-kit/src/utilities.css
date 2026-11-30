@@ -1,0 +1,4 @@
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import '@sloppy/ui-sdk/theme.css';
+@import 'tailwindcss/utilities.css' layer(utilities);

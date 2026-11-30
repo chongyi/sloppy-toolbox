@@ -1,0 +1,28 @@
+{
+  "id": "text-length",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "name": { "zh-CN": "文本长度计算", "en": "Text length" },
+  "description": {
+    "zh-CN": "实时统计文本的字符数、字节数和行数。",
+    "en": "Count characters, bytes and lines as you type."
+  },
+  "icon": "text",
+  "keywords": [
+    "unicode",
+    "grapheme",
+    "code points",
+    "utf-16",
+    "utf-8",
+    "emoji",
+    "字符",
+    "码点",
+    "字节",
+    "行数"
+  ],
+  "category": [
+    { "id": "text", "name": { "zh-CN": "文本处理", "en": "Text processing" } },
+    { "id": "statistics", "name": { "zh-CN": "统计", "en": "Statistics" } }
+  ],
+  "pages": [{ "path": "", "name": { "zh-CN": "文本长度计算", "en": "Text length" } }]
+}
