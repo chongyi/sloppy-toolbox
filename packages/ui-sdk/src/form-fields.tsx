@@ -23,6 +23,7 @@ import { Select } from './controls/select'
 import { Slider } from './controls/slider'
 import { Switch } from './controls/switch'
 import { FormLocale } from './form-locale'
+import { messages } from './lang'
 
 type FieldContext<T extends FieldValues> = {
   field: ControllerRenderProps<T> & {
@@ -199,9 +200,8 @@ function FieldBody<T extends FieldValues>({
     if (rule && typeof rule === 'object' && 'message' in rule && typeof rule.message === 'string')
       return rule.message
     if (error.message) return error.message
-    if (error.type === 'required')
-      return locale === 'en' ? 'This field is required.' : '请填写此项。'
-    return locale === 'en' ? 'Check this value.' : '请检查此项。'
+    const text = messages[locale].form
+    return error.type === 'required' ? text.required : text.invalid
   }
   return (
     <>

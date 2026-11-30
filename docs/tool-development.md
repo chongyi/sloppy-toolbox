@@ -12,13 +12,16 @@ tools/my-tool/
 ├── src/
 │   ├── plugin.tsx          # 插件入口，或直接定义唯一页面
 │   ├── routes/             # 页面、共享布局
-│   ├── lang/               # 工具自己的词典和 useI18n
+│   ├── lang/
+│   │   ├── zh-cn.ts        # 简体中文界面文案
+│   │   ├── en.ts           # 英文界面文案
+│   │   └── index.ts        # 注册词典并导出 useI18n
 │   ├── compute.ts          # 与 React 无关的计算逻辑
 │   └── tool.css            # 工具专属样式
 └── tests/
 ```
 
-`routes/` 和 `lang/` 按需建立，工具内部的文件名和分层由作者决定。Base64 将单页和分语言词典拆开；Hash 将两页放在同一布局下，并将耗时计算交给 Worker；示例工具直接在入口声明路由树。[Base64](../tools/base64/src/plugin.tsx) · [Hash](../tools/hash/src/plugin.tsx) · [示例工具](../tools/example-tool/src/plugin.tsx)
+脚手架会创建 `src/lang/` 和两个空词典。工具按页面数量决定是否拆分 `routes/`。Hash 的两个页面共用一套词典和布局，耗时计算交给 Worker。[Hash 工具](../tools/hash/src/plugin.tsx)
 
 ## 页面与路由
 
@@ -51,18 +54,33 @@ export default defineTool({
 
 ## 语言与本地化
 
-每个工具自行拥有词典，默认词典决定消息键及插值参数的 TypeScript 类型。工具内的词条名可与其他工具相同。
+宿主、UI SDK 和每个工具都在各自的 `src/lang/` 中维护界面文案。一种语言对应一个默认导出的 TypeScript 文件，文件名使用小写语言标签，例如 `zh-cn.ts`。注册时使用规范语言标签 `zh-CN`，用于匹配用户偏好和 Intl 格式化。
+
+```ts
+// src/lang/zh-cn.ts
+export default { items: '共 {count} 项' } as const
+```
+
+```ts
+// src/lang/en.ts
+export default { items: '{count} items' } as const
+```
+
+```ts
+// src/lang/index.ts
+import { createToolI18n } from '@sloppy/tools-dev-sdk'
+import zhCN from './zh-cn'
+import en from './en'
+
+export const { useI18n, forLocale } = createToolI18n({
+  defaultLocale: 'zh-CN',
+  messages: { 'zh-CN': zhCN, en },
+})
+```
 
 ```tsx
-import { createToolI18n } from '@sloppy/tools-dev-sdk'
-
-const { useI18n, forLocale } = createToolI18n({
-  defaultLocale: 'zh-CN',
-  messages: {
-    'zh-CN': { items: '共 {count} 项' },
-    en: { items: '{count} items' },
-  },
-})
+// src/routes/Total.tsx
+import { useI18n } from '../lang'
 
 function Total({ count }: { count: number }) {
   const { t, formatNumber } = useI18n()
@@ -70,7 +88,9 @@ function Total({ count }: { count: number }) {
 }
 ```
 
-`useI18n()` 自动跟随宿主语言，`useI18n('en-GB')` 可覆盖单个视图。译文按精确语言标签、父语言、默认词典的顺序查找。`formatNumber` 和 `formatDate` 接受原生 Intl 选项。React 之外可使用 `forLocale('en').t(...)`。拆分词典文件时，为默认词典添加 `as const` 可以保留占位符类型。工具也可仅订阅 `useToolLocale()` 并继续使用自己的本地化库。
+给工具增加一种语言时，例如法语，添加 `src/lang/fr.ts` 并在同目录的 `index.ts` 注册 `fr`。组件继续按键取词。默认词典的 `as const` 保留了插值参数的类型。`useI18n()` 跟随宿主语言，`useI18n('fr')` 可覆盖单个视图。译文依次查找精确语言、父语言和默认词典。React 之外可用 `forLocale('en').t(...)`。`formatNumber` 和 `formatDate` 接受原生 Intl 选项。
+
+宿主的语言菜单从宿主词典读取每种语言的自称。扩充整站支持的语言时，同步更新 SDK 的 `Locale`、宿主及 UI SDK 的词典注册，以及清单和目录中的对应译名。`tool.json` 中的名称、描述、分类和面包屑供宿主在加载工具代码前绘制导航。`catalog.json` 保存首页的专题和筛选名称，可独立发布。[宿主词典](../apps/main-app/src/lang/index.ts) · [UI SDK 词典](../packages/ui-sdk/src/lang/index.ts)
 
 ## 选择状态的生命周期
 

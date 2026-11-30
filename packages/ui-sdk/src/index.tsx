@@ -2,6 +2,7 @@ import { Binary, Blocks, Check, Clipboard, Fingerprint, House, ScanText } from '
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Button } from './components/button'
+import { messages, type UILocale } from './lang'
 
 export { Button, type ButtonProps } from './components/button'
 export { Input } from './components/input'
@@ -75,7 +76,7 @@ export function CopyButton({
   onCopyResult,
 }: {
   value: string
-  locale: 'zh-CN' | 'en'
+  locale: UILocale
   onCopyResult?: (ok: boolean) => void
 }) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
@@ -104,10 +105,7 @@ export function CopyButton({
     timer.current = setTimeout(() => setStatus('idle'), 2300)
   }
 
-  const text =
-    locale === 'en'
-      ? { idle: 'Copy', copied: 'Copied', failed: 'Copy failed' }
-      : { idle: '复制', copied: '已复制', failed: '复制失败' }
+  const text = (messages[locale] ?? messages['zh-CN']).copy
 
   return (
     <Button variant="outline" size="sm" onClick={copy} disabled={!value}>

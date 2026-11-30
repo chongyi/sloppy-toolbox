@@ -6,6 +6,7 @@ import {
   type ToolManifest,
   type ToolPlugin,
 } from '@sloppy/tools-dev-sdk'
+import { supportedLocales } from './lang'
 
 /** 注册清单中的工具，包含 Module Federation 加载模块所需的名称和入口地址。 */
 export interface RemoteTool extends ToolManifest {
@@ -19,7 +20,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isLocalized(value: unknown): value is Localized {
-  return isRecord(value) && typeof value['zh-CN'] === 'string' && typeof value.en === 'string'
+  return isRecord(value) && supportedLocales.every(locale => typeof value[locale] === 'string')
 }
 
 function isRemoteTool(value: unknown): value is RemoteTool {

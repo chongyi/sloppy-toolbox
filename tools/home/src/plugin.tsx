@@ -23,72 +23,15 @@ import {
   type Catalog,
   type CatalogGroup,
   type HostAPI,
-  type Locale,
   type ToolManifest,
   type ToolPageProps,
 } from '@sloppy/tools-dev-sdk'
 import { Button, InputGroup, InputGroupInput, Popover, Select, ToolIcon } from '@sloppy/ui-sdk'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@sloppy/ui-sdk/components/tabs'
 
+import { useI18n } from './lang'
 import cover from './toolbox.webp'
 import './home.css'
-
-const copy = {
-  'zh-CN': {
-    title: '工具工作台',
-    private: '浏览器本地运行',
-    featured: '精选专题',
-    browse: '浏览专题',
-    prev: '上一个专题',
-    next: '下一个专题',
-    all: '全部工具',
-    recent: '最近使用',
-    favorites: '已标星',
-    search: '搜索工具名称、功能或关键词',
-    filters: '筛选',
-    reset: '清除筛选',
-    topic: '专题',
-    star: '标星',
-    unstar: '取消标星',
-    open: '打开工具',
-    none: '没有匹配的工具',
-    noRecent: '还没有最近使用的工具',
-    noFavorites: '还没有标星的工具',
-    recentHelp: '打开一个工具后，可以在这里快速找到它。',
-    starHelp: '点击工具卡片上的星标，即可将它收藏到这里。',
-    searchHelp: '试试其他关键词，或清除当前筛选。',
-    catalogError: '专题和筛选暂时无法加载。',
-    retry: '重试',
-    clearSearch: '清除搜索',
-  },
-  en: {
-    title: 'Tool workspace',
-    private: 'Runs in your browser',
-    featured: 'Featured collection',
-    browse: 'Explore collection',
-    prev: 'Previous collection',
-    next: 'Next collection',
-    all: 'All tools',
-    recent: 'Recent',
-    favorites: 'Starred',
-    search: 'Search tools by name or keyword',
-    filters: 'Filter',
-    reset: 'Clear filters',
-    topic: 'Collection',
-    star: 'Star',
-    unstar: 'Unstar',
-    open: 'Open tool',
-    none: 'No matching tools',
-    noRecent: 'No recently opened tools',
-    noFavorites: 'No starred tools yet',
-    recentHelp: 'Open a tool to find it here next time.',
-    starHelp: 'Select the star on a tool to save it here.',
-    searchHelp: 'Try another keyword or clear the filters.',
-    catalogError: 'Collections and filters could not be loaded.',
-    retry: 'Retry',
-    clearSearch: 'Clear search',
-  },
-}
 
 type View = 'all' | 'recent' | 'favorites'
 
@@ -98,16 +41,14 @@ function ToolCard({
   tool,
   host,
   tags,
-  locale,
   favorite,
 }: {
   tool: ToolManifest
   host: HostAPI
   tags: string[]
-  locale: Locale
   favorite: boolean
 }) {
-  const t = copy[locale]
+  const { locale, t } = useI18n()
   const url = toolPath(tool.id)
 
   function open(event: MouseEvent<HTMLAnchorElement>) {
@@ -128,7 +69,7 @@ function ToolCard({
         </span>
         <button
           className="st-star"
-          aria-label={(favorite ? t.unstar : t.star) + ' · ' + tool.name[locale]}
+          aria-label={t(favorite ? 'unstar' : 'star') + ' · ' + tool.name[locale]}
           aria-pressed={favorite}
           onClick={() => host.toggleFavorite(tool.id)}
         >
@@ -154,20 +95,19 @@ function ToolCard({
 }
 
 function CatalogFilter({
-  locale,
   label,
   groups,
   value,
   onChange,
 }: {
-  locale: Locale
   label: string
   groups: CatalogGroup[]
   value: string
   onChange(value: string): void
 }) {
+  const { locale, t } = useI18n()
   const options = [
-    { value: '', label: copy[locale].all },
+    { value: '', label: t('all') },
     ...groups.map(group => ({ value: group.id, label: group.name[locale] })),
   ]
   return (
@@ -184,8 +124,8 @@ function CatalogFilter({
 }
 
 function Home({ host }: ToolPageProps) {
-  const { locale, tools, favorites, recent } = useHost(host)
-  const t = copy[locale]
+  const { tools, favorites, recent } = useHost(host)
+  const { locale, t } = useI18n()
 
   const [catalog, setCatalog] = useState(emptyCatalog)
   const [catalogFailed, setCatalogFailed] = useState(false)
@@ -308,32 +248,32 @@ function Home({ host }: ToolPageProps) {
   return (
     <div className="st-home">
       <header className="st-home-title">
-        <h1>{t.title}</h1>
+        <h1>{t('title')}</h1>
         <span>
           <ShieldCheck size={15} />
-          {t.private}
+          {t('private')}
         </span>
       </header>
 
       {spotlight && (
-        <section className="st-spotlight" aria-label={t.featured}>
+        <section className="st-spotlight" aria-label={t('featured')}>
           <img className="st-spotlight-art" src={cover} alt="" />
           <div className="st-spotlight-copy">
             <span className="st-kicker">
               <Layers3 size={14} />
-              {t.featured}
+              {t('featured')}
             </span>
             <h2>{spotlight.name[locale]}</h2>
             <p>{spotlight.description[locale]}</p>
             <button className="st-explore" onClick={showTopic}>
-              {t.browse}
+              {t('browse')}
               <ArrowRight size={15} />
             </button>
           </div>
           {catalog.topics.length > 1 && (
             <div className="st-slides">
               <button
-                aria-label={t.prev}
+                aria-label={t('prev')}
                 onClick={() =>
                   setSlide((slide + catalog.topics.length - 1) % catalog.topics.length)
                 }
@@ -344,7 +284,7 @@ function Home({ host }: ToolPageProps) {
                 {slide + 1} / {catalog.topics.length}
               </span>
               <button
-                aria-label={t.next}
+                aria-label={t('next')}
                 onClick={() => setSlide((slide + 1) % catalog.topics.length)}
               >
                 <ChevronRight size={16} />
@@ -356,14 +296,14 @@ function Home({ host }: ToolPageProps) {
 
       {catalogFailed && (
         <p role="status">
-          {t.catalogError}{' '}
+          {t('catalogError')}{' '}
           <button className="st-link" onClick={() => setRefresh(refresh + 1)}>
-            {t.retry}
+            {t('retry')}
           </button>
         </p>
       )}
 
-      <section ref={list} aria-label={t.all}>
+      <section ref={list} aria-label={t('all')}>
         <Tabs
           value={view}
           onValueChange={value => {
@@ -372,11 +312,11 @@ function Home({ host }: ToolPageProps) {
             setFiltersOpen(false)
           }}
         >
-          <TabsList className="st-tabs" aria-label={t.title}>
+          <TabsList className="st-tabs" aria-label={t('title')}>
             {tabs.map(({ id, Icon }) => (
               <TabsTrigger key={id} value={id}>
                 <Icon size={16} />
-                {t[id]}
+                {t(id)}
                 <span>{counts[id]}</span>
               </TabsTrigger>
             ))}
@@ -391,7 +331,7 @@ function Home({ host }: ToolPageProps) {
                     <Button
                       size="icon"
                       variant="ghost"
-                      aria-label={t.clearSearch}
+                      aria-label={t('clearSearch')}
                       onClick={() => {
                         setQuery('')
                         search.current?.focus()
@@ -408,12 +348,12 @@ function Home({ host }: ToolPageProps) {
                   ref={search}
                   value={query}
                   onChange={e => setQuery(e.target.value)}
-                  placeholder={t.search}
-                  aria-label={t.search}
+                  placeholder={t('search')}
+                  aria-label={t('search')}
                 />
               </InputGroup>
               <Popover
-                aria-label={t.filters}
+                aria-label={t('filters')}
                 open={filtersOpen}
                 onOpenChange={setFiltersOpen}
                 align="end"
@@ -422,7 +362,6 @@ function Home({ host }: ToolPageProps) {
                     {catalog.dimensions.map(d => (
                       <CatalogFilter
                         key={d.id}
-                        locale={locale}
                         label={d.name[locale]}
                         groups={d.options}
                         value={selected[d.id] ?? ''}
@@ -430,15 +369,14 @@ function Home({ host }: ToolPageProps) {
                       />
                     ))}
                     <CatalogFilter
-                      locale={locale}
-                      label={t.topic}
+                      label={t('topic')}
                       groups={catalog.topics}
                       value={topicId}
                       onChange={setTopicId}
                     />
                     {activeCount > 0 && (
                       <Button variant="link" onClick={resetFilters}>
-                        {t.reset}
+                        {t('reset')}
                       </Button>
                     )}
                   </div>
@@ -446,7 +384,7 @@ function Home({ host }: ToolPageProps) {
               >
                 <Button variant="outline" className="st-filter">
                   <SlidersHorizontal size={15} />
-                  {t.filters}
+                  {t('filters')}
                   {activeCount > 0 && <b>{activeCount}</b>}
                   <ChevronDown size={14} />
                 </Button>
@@ -460,7 +398,7 @@ function Home({ host }: ToolPageProps) {
                   .filter(Boolean)
                   .map(g => g!.name[locale])
                   .join(' · ')}
-                <button aria-label={t.reset} onClick={resetFilters}>
+                <button aria-label={t('reset')} onClick={resetFilters}>
                   <X size={14} />
                 </button>
               </div>
@@ -472,7 +410,6 @@ function Home({ host }: ToolPageProps) {
                   key={tool.id}
                   tool={tool}
                   host={host}
-                  locale={locale}
                   favorite={favorites.includes(tool.id)}
                   tags={groups
                     .filter(group => group.tools.includes(tool.id))
@@ -485,14 +422,14 @@ function Home({ host }: ToolPageProps) {
               <div className="st-empty">
                 <FolderOpen size={24} />
                 <h2>
-                  {empty === 'recent' ? t.noRecent : empty === 'favorites' ? t.noFavorites : t.none}
+                  {empty === 'recent' ? t('noRecent') : empty === 'favorites' ? t('noFavorites') : t('none')}
                 </h2>
                 <p>
                   {empty === 'recent'
-                    ? t.recentHelp
+                    ? t('recentHelp')
                     : empty === 'favorites'
-                      ? t.starHelp
-                      : t.searchHelp}
+                      ? t('starHelp')
+                      : t('searchHelp')}
                 </p>
                 <button
                   className="st-link"
@@ -502,7 +439,7 @@ function Home({ host }: ToolPageProps) {
                   }}
                 >
                   <BookOpen size={15} />
-                  {t.all}
+                  {t('all')}
                 </button>
               </div>
             )}

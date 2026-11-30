@@ -10,6 +10,7 @@ import {
 } from 'react-hook-form'
 import { Button } from './components/button'
 import { useDocumentLanguage } from './lib/document-language'
+import { messages, resolveUILocale, type UILocale } from './lang'
 import { FormLocale } from './form-locale'
 import {
   FormField,
@@ -45,7 +46,7 @@ export interface FormProps<T extends FieldValues> {
   submitLabel?: string
   submittingLabel?: string
   resetLabel?: string
-  locale?: 'zh-CN' | 'en'
+  locale?: UILocale
   className?: string
   id?: string
 }
@@ -80,8 +81,8 @@ function BoundForm<T extends FieldValues>({
   const [failed, setFailed] = useState(false)
   const busy = submitting || isSubmitting
   const documentLanguage = useDocumentLanguage()
-  const activeLocale = locale ?? (documentLanguage.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en')
-  const en = activeLocale === 'en'
+  const activeLocale = locale ?? resolveUILocale(documentLanguage)
+  const text = messages[activeLocale].form
   const initialized = useRef<UseFormReturn<T> | undefined>(undefined)
 
   useEffect(() => {
@@ -127,7 +128,7 @@ function BoundForm<T extends FieldValues>({
           {children}
           {failed && (
             <p role="alert" className="ui-form-error">
-              {en ? 'Submission failed. Please try again.' : '提交失败，请重试。'}
+              {text.failed}
             </p>
           )}
           {typeof actions === 'function' ? (
@@ -137,13 +138,11 @@ function BoundForm<T extends FieldValues>({
           ) : (
             <div className="tool-actions">
               <Button type="submit" disabled={busy || submitDisabled}>
-                {busy
-                  ? (submittingLabel ?? (en ? 'Submitting…' : '提交中…'))
-                  : (submitLabel ?? (en ? 'Submit' : '提交'))}
+                {busy ? (submittingLabel ?? text.submitting) : (submitLabel ?? text.submit)}
               </Button>
               {busy && onCancel && (
                 <Button type="button" variant="outline" onClick={onCancel}>
-                  {cancelLabel ?? (en ? 'Cancel' : '取消')}
+                  {cancelLabel ?? text.cancel}
                 </Button>
               )}
               {resetLabel && (

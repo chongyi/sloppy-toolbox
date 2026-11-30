@@ -1,5 +1,23 @@
 import { expect, test } from '@playwright/test'
 
+test('language changes reach the active page and subsequently loaded tools', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: '工具工作台' })).toBeVisible()
+  await page.getByRole('button', { name: /切换语言/ }).click()
+  await page.getByRole('menuitemradio', { name: 'English' }).click()
+  await expect(page.getByRole('heading', { name: 'Tool workspace' })).toBeVisible()
+
+  const nav = page.getByRole('navigation', { name: 'Tool navigation' })
+  await nav.getByRole('link', { name: 'Hash tools' }).click()
+  await expect(page.getByRole('button', { name: 'Calculate digest' })).toBeVisible()
+  await nav.getByRole('link', { name: 'Text length' }).click()
+  await page.getByRole('textbox', { name: 'Input text' }).fill('你好')
+  await page.getByRole('button', { name: /Change language/ }).click()
+  await page.getByRole('menuitemradio', { name: '简体中文' }).click()
+  await expect(page.getByRole('textbox', { name: '输入文本' })).toHaveValue('你好')
+  await expect(page.getByRole('term').filter({ hasText: '可见字符' })).toBeVisible()
+})
+
 test('directory filtering, collections, recent visits and stars', async ({ page }) => {
   const entries: string[] = []
   page.on('request', request => {

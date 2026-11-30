@@ -17,30 +17,8 @@ import { createPortal } from 'react-dom'
 import { HostUIProvider, type FeedbackText, type Locale } from '@sloppy/tools-dev-sdk'
 import { Button, Input } from '@sloppy/ui-sdk'
 import { type DialogEntry, type FeedbackScope, FeedbackStore } from './FeedbackStore'
+import { messages } from './lang'
 import './Feedback.css'
-
-const copy = {
-  en: {
-    ok: 'OK',
-    confirm: 'Confirm',
-    cancel: 'Cancel',
-    close: 'Close',
-    input: 'Value',
-    notifications: 'Notifications',
-    region: 'Notifications ({hotkey})',
-    dismiss: 'Dismiss notification',
-  },
-  'zh-CN': {
-    ok: '确定',
-    confirm: '确认',
-    cancel: '取消',
-    close: '关闭',
-    input: '输入内容',
-    notifications: '通知',
-    region: '通知（{hotkey}）',
-    dismiss: '关闭通知',
-  },
-}
 
 function label(value: FeedbackText | undefined, locale: Locale) {
   return typeof value === 'string' ? value : value?.[locale]
@@ -116,7 +94,7 @@ function DialogFrame({
   depth: number
 }) {
   const { view } = frame
-  const t = copy[locale]
+  const t = messages[locale].feedback
   const [value, setValue] = useState(
     view.kind === 'prompt' ? (view.options.defaultValue ?? '') : '',
   )
@@ -266,7 +244,7 @@ function Viewport({
   attach: AttachSlot
 }) {
   const { dialogs, toasts } = useSyncExternalStore(store.subscribe, store.getSnapshot)
-  const t = copy[locale]
+  const t = messages[locale].feedback
   return (
     <>
       {dialogs.map((frame, depth) => (

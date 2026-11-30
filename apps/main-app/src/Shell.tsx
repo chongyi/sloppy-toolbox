@@ -35,39 +35,9 @@ import {
   ToolIcon,
   useSidebar,
 } from '@sloppy/ui-sdk'
+import { isLocale, messages, supportedLocales } from './lang'
 import brand from './brand.svg'
 import './shell.css'
-
-const copy = {
-  'zh-CN': {
-    home: '主页',
-    tools: '工具集',
-    workspace: '工作区',
-    navigation: '工具导航',
-    path: '面包屑',
-    language: '切换语言',
-    toggle: '切换侧栏',
-    close: '关闭侧栏',
-    save: '标星工具',
-    unsave: '取消标星',
-    missing: '未找到页面',
-    skip: '跳至主内容',
-  },
-  en: {
-    home: 'Home',
-    tools: 'Tools',
-    workspace: 'Workspace',
-    navigation: 'Tool navigation',
-    path: 'Breadcrumb',
-    language: 'Change language',
-    toggle: 'Toggle sidebar',
-    close: 'Close sidebar',
-    save: 'Star tool',
-    unsave: 'Unstar tool',
-    missing: 'Page not found',
-    skip: 'Skip to main content',
-  },
-}
 
 interface Group {
   /** 从根节点起拼接的分类 ID，同名分类在不同分支中可以分别折叠。 */
@@ -171,8 +141,8 @@ function ToolTree({ group, depth = 0, ...props }: TreeProps) {
 }
 
 function LanguageSelector({ locale, host }: { locale: Locale; host: HostAPI }) {
-  const label = copy[locale].language
-  const language = locale === 'en' ? 'English' : '简体中文'
+  const label = messages[locale].shell.language
+  const language = messages[locale].nativeName
 
   return (
     <DropdownMenu>
@@ -193,14 +163,15 @@ function LanguageSelector({ locale, host }: { locale: Locale; host: HostAPI }) {
       >
         <DropdownMenuRadioGroup
           value={locale}
-          onValueChange={value => host.setLocale(value as Locale)}
+          onValueChange={value => {
+            if (isLocale(value)) host.setLocale(value)
+          }}
         >
-          <DropdownMenuRadioItem value="zh-CN">
-            <span lang="zh-CN">简体中文</span>
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="en">
-            <span lang="en">English</span>
-          </DropdownMenuRadioItem>
+          {supportedLocales.map(tag => (
+            <DropdownMenuRadioItem key={tag} value={tag}>
+              <span lang={tag}>{messages[tag].nativeName}</span>
+            </DropdownMenuRadioItem>
+          ))}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -226,7 +197,7 @@ export default function Shell(props: ShellProps) {
 function ShellLayout({ host, tools, children }: ShellProps) {
   const { locale, favorites } = useHost(host)
   const { pathname } = useLocation()
-  const t = copy[locale]
+  const t = messages[locale].shell
 
   const [, base, activeId, ...segments] = pathname.split('/')
   const home = base !== 'tools'

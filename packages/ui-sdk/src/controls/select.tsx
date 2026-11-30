@@ -20,6 +20,7 @@ import {
 } from '../components/select'
 import { overlayContainer } from '../lib/overlay'
 import { useDocumentLanguage } from '../lib/document-language'
+import { messages, resolveUILocale } from '../lang'
 import { cn } from '../lib/utils'
 
 type Value = string | number
@@ -70,20 +71,6 @@ export type SelectProps<V extends Value = Value> = Shared<V> & (Single<V> | Mult
 
 // Derive distinct nonempty Radix values even for 0, "0", and the empty string.
 const encode = (value: Value) => (typeof value === 'number' ? 'n:' : 's:') + value
-const english = {
-  clear: 'Clear selection',
-  search: 'Search options',
-  empty: 'No options',
-  open: 'Show options',
-  remove: 'Remove',
-}
-const chinese = {
-  clear: '清除选择',
-  search: '搜索选项',
-  empty: '没有选项',
-  open: '显示选项',
-  remove: '移除',
-}
 type Group = { value: number; label?: ReactNode; items: string[] }
 function prepare<V extends Value>(options: Shared<V>['options']) {
   const lookup = new Map<string, SelectOption<V>>()
@@ -144,10 +131,8 @@ export function Select<V extends Value>(props: SelectProps<V>) {
   const [query, setQuery] = useState('')
   useImperativeHandle(ref, () => control!, [control])
   const container = overlayContainer(control)
-  const local = {
-    ...(useDocumentLanguage().toLowerCase().startsWith('zh') ? chinese : english),
-    ...labels,
-  }
+  const locale = resolveUILocale(useDocumentLanguage())
+  const local = { ...messages[locale].select, ...labels }
   function text(token: string) {
     const option = lookup.get(token)
     return (

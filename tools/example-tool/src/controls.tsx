@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useHostUI, useParams, useToolState } from '@sloppy/tools-dev-sdk'
 import { Button, Form, Progress, type FormFieldSchema } from '@sloppy/ui-sdk'
-import { useI18n } from './i18n'
+import { useI18n } from './lang'
 
 type Format = string | number
 interface Preset {

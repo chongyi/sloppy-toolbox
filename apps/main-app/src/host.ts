@@ -3,6 +3,7 @@ import {
   createToolStateRegistry, type Catalog, type HostAPI, type HostState,
   type HostUI, type Locale, type ToolHostAPI, type ToolManifest,
 } from '@sloppy/tools-dev-sdk'
+import { defaultLocale, isLocale } from './lang'
 
 const preferenceKey = 'sloppy-toolbox.preferences.v1'
 const sessions = new WeakMap<HostAPI, ReturnType<typeof createToolStateRegistry>>()
@@ -20,12 +21,12 @@ function readPreferences(): Preferences {
     const saved = JSON.parse(localStorage.getItem(preferenceKey) ?? '{}')
 
     return {
-      locale: saved.locale === 'en' ? 'en' : 'zh-CN',
+      locale: isLocale(saved.locale) ? saved.locale : defaultLocale,
       favorites: ids(saved.favorites),
       recent: ids(saved.recent),
     }
   } catch {
-    return { locale: 'zh-CN', favorites: [], recent: [] }
+    return { locale: defaultLocale, favorites: [], recent: [] }
   }
 }
 

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { defineTool, Link, Outlet, useParams, useToolHost, useToolState } from '@sloppy/tools-dev-sdk'
 import { Button, ToolHeader } from '@sloppy/ui-sdk'
 import { ControlsPage } from './controls'
-import { useI18n } from './i18n'
+import { useI18n } from './lang'
 import './tool.css'
 
 function ExampleLayout() {

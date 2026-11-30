@@ -12,12 +12,23 @@ const viteConfig = `import { defineToolConfig } from '@sloppy/plugin-build-kit'
 export default defineToolConfig(import.meta.url)
 `
 
-const plugin = `import { defineTool, useToolHost, useToolLocale } from '@sloppy/tools-dev-sdk'
+const langIndex = `import { createToolI18n } from '@sloppy/tools-dev-sdk'
+import zhCN from './zh-cn'
+import en from './en'
+
+export const { useI18n } = createToolI18n({
+  defaultLocale: 'zh-CN',
+  messages: { 'zh-CN': zhCN, en },
+})
+`
+
+const plugin = `import { defineTool, useToolHost } from '@sloppy/tools-dev-sdk'
 import { ToolHeader } from '@sloppy/ui-sdk'
+import { useI18n } from './lang'
 
 function Page() {
   const { tool } = useToolHost()
-  const locale = useToolLocale()
+  const { locale } = useI18n()
   return (
     <section className="tool-page">
       <ToolHeader icon={tool.icon} title={tool.name[locale]} description={tool.description[locale]} />
@@ -73,8 +84,14 @@ export async function createTool(id, { zh, en, root = workspaceRoot } = {}) {
     const source = join(destination, 'src')
     await mkdir(source)
     directories.push(source)
+    const lang = join(source, 'lang')
+    await mkdir(lang)
+    directories.push(lang)
     for (const [path, contents] of [
       [join(source, 'plugin.tsx'), plugin],
+      [join(lang, 'zh-cn.ts'), 'export default {} as const\n'],
+      [join(lang, 'en.ts'), 'export default {} as const\n'],
+      [join(lang, 'index.ts'), langIndex],
       [join(destination, 'vite.config.ts'), viteConfig],
       [join(destination, 'package.json'), json(metadata)],
       [join(destination, 'tool.json'), json(manifest)],

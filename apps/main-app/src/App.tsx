@@ -11,36 +11,16 @@ import {
 } from '@sloppy/tools-dev-sdk'
 import { Button } from '@sloppy/ui-sdk'
 import Shell from './Shell'
+import { messages } from './lang'
 import { createHost, markOpened, scopeHost, store } from './host'
 import { importPlugin, readRegistry, type RemoteTool } from './registry'
 import { FeedbackRoot, ToolFeedbackOutlet, useFeedbackStore } from './Feedback'
 import { FeedbackStore, type FeedbackScope } from './FeedbackStore'
 
-const messages = {
-  'zh-CN': {
-    wait: '正在打开…',
-    registry: '工具清单加载失败',
-    missing: '找不到这个页面',
-    load: '工具加载失败',
-    incompatible: '此工具需要其他版本的宿主',
-    retry: '重试',
-    home: '返回主页',
-  },
-  en: {
-    wait: 'Opening…',
-    registry: 'Could not load the tool registry',
-    missing: 'Page not found',
-    load: 'Could not open this tool',
-    incompatible: 'This tool requires a different host version',
-    retry: 'Retry',
-    home: 'Back to home',
-  },
-}
-
 type StatusKind = 'wait' | 'registry' | 'missing' | 'load' | 'incompatible'
 
 function Status({ host, kind, retry }: { host: HostAPI; kind: StatusKind; retry?: () => void }) {
-  const t = messages[useHost(host).locale]
+  const t = messages[useHost(host).locale].status
 
   return (
     <div className="host-status" role={kind === 'wait' ? 'status' : 'alert'}>
