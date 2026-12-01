@@ -4,9 +4,22 @@ import {
   type HostUI, type Locale, type ToolHostAPI, type ToolManifest,
 } from '@sloppy/tools-dev-sdk'
 import { defaultLocale, isLocale } from './lang'
+import { WorkspaceViewport } from './WorkspaceViewport'
+import { WindowHeaders } from './WindowHeaders'
 
 const preferenceKey = 'sloppy-toolbox.preferences.v1'
-const sessions = new WeakMap<HostAPI, ReturnType<typeof createToolStateRegistry>>()
+interface HostSession {
+  state: ReturnType<typeof createToolStateRegistry>
+  viewport: WorkspaceViewport
+  headers: WindowHeaders
+}
+const sessions = new WeakMap<HostAPI, HostSession>()
+
+export function hostSession(host: HostAPI) {
+  const session = sessions.get(host)
+  if (!session) throw new Error('Unknown toolbox host.')
+  return session
+}
 
 type Preferences = Pick<HostState, 'locale' | 'favorites' | 'recent'>
 
@@ -58,8 +71,10 @@ export function markOpened(id: string) {
 
 /** 将共享状态和当前路由的导航函数封装为插件使用的宿主接口。 */
 export function createHost(navigate: HostAPI['navigate'], ui: HostUI): HostAPI {
+  const viewport = new WorkspaceViewport()
   const host: HostAPI = {
     ui,
+    viewport: { getSnapshot: viewport.getSnapshot, subscribe: viewport.subscribe },
     getSnapshot: store.getState,
     subscribe: store.subscribe,
     navigate,
@@ -70,6 +85,18 @@ export function createHost(navigate: HostAPI['navigate'], ui: HostUI): HostAPI {
           ? favorites.filter(item => item !== id)
           : [...favorites, id],
       })),
+    moveFavorite: (id, targetId) => {
+      store.setState(state => {
+        const { favorites } = state
+        const from = favorites.indexOf(id)
+        const to = favorites.indexOf(targetId)
+        if (from < 0 || to < 0 || from === to || id === 'home' || targetId === 'home') return state
+        const ordered = [...favorites]
+        ordered.splice(from, 1)
+        ordered.splice(to, 0, id)
+        return { favorites: ordered }
+      })
+    },
 
     async loadCatalog(signal) {
       const response = await fetch('/catalog.json', { cache: 'no-cache', signal })
@@ -83,13 +110,11 @@ export function createHost(navigate: HostAPI['navigate'], ui: HostUI): HostAPI {
       return catalog
     },
   }
-  sessions.set(host, createToolStateRegistry())
+  sessions.set(host, { state: createToolStateRegistry(), viewport, headers: new WindowHeaders() })
   return host
 }
 
 /** 工具只接收自己的状态空间。注册表的所有者是本次宿主实例。 */
-export function scopeHost(host: HostAPI, tool: ToolManifest, ui: HostUI): ToolHostAPI {
-  const scopes = sessions.get(host)
-  if (!scopes) throw new Error('Unknown toolbox host.')
-  return { ...host, ui, tool, state: scopes.forTool(tool.id) }
+export function scopeHost(host: HostAPI, tool: ToolManifest, ui: HostUI, windowHeader: ToolHostAPI['windowHeader']): ToolHostAPI {
+  return { ...host, ui, tool, windowHeader, state: hostSession(host).state.forTool(tool.id) }
 }

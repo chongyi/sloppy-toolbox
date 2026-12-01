@@ -2,9 +2,12 @@ import { useSyncExternalStore, type ComponentType } from 'react'
 import type { ToolRoute } from './router'
 import type { ToolStateScope } from './state'
 import type { HostUI } from './feedback'
+import type { HostViewport, WindowHeaderOptions } from './window'
 
 export { HostUIProvider, ToolProvider, useHostUI, useToolHost, useToolLocale } from './context'
 export type * from './feedback'
+export * from './window'
+export * from './gestures'
 export { createToolI18n } from './i18n'
 export {
   Link, NavLink, Outlet, ToolRouter,
@@ -72,6 +75,7 @@ export interface HostState {
 /** 宿主传给插件的能力，用于读取共享状态、修改偏好和导航。 */
 export interface HostAPI {
   readonly ui: HostUI
+  readonly viewport: HostViewport
   /** 读取当前快照。状态未变化时应返回同一对象，供 React 比较。 */
   getSnapshot(): HostState
   /** 状态更新时通知监听器，并返回取消本次订阅的函数。 */
@@ -79,6 +83,8 @@ export interface HostAPI {
   navigate(path: string, options?: { replace?: boolean; state?: unknown }): void
   setLocale(locale: Locale): void
   toggleFavorite(id: string): void
+  /** 把已标星的工具移动到目标工具原先的位置。 */
+  moveFavorite(id: string, targetId: string): void
   /** 加载首页目录。调用方可通过 signal 在页面卸载时取消请求。 */
   loadCatalog(signal?: AbortSignal): Promise<Catalog>
 }
@@ -87,6 +93,7 @@ export interface HostAPI {
 export interface ToolHostAPI extends HostAPI {
   readonly tool: ToolManifest
   readonly state: ToolStateScope
+  readonly windowHeader: { set(options: WindowHeaderOptions): () => void }
 }
 
 /** 页面可通过属性获取宿主，也可直接调用 useToolHost()。 */

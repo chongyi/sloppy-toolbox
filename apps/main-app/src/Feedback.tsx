@@ -16,6 +16,7 @@ import {
 import { createPortal } from 'react-dom'
 import { HostUIProvider, type FeedbackText, type Locale } from '@sloppy/tools-dev-sdk'
 import { Button, Input } from '@sloppy/ui-sdk'
+import { HostContextMenu } from './ContextMenu'
 import { type DialogEntry, type FeedbackScope, FeedbackStore } from './FeedbackStore'
 import { messages } from './lang'
 import './Feedback.css'
@@ -131,7 +132,7 @@ function DialogFrame({
           onEscapeKeyDown={event => {
             // Radix 在 document capture 阶段运行。先让当前弹窗里的选单/浮层响应这一次 Escape。
             const popup = content.current?.querySelector(
-              '[role="combobox"][aria-expanded="true"], [aria-haspopup][aria-expanded="true"]',
+              '[role="combobox"][aria-expanded="true"], [aria-haspopup][aria-expanded="true"], [data-slot="context-menu-content"]',
             )
             if (event.isComposing || popup) event.preventDefault()
           }}
@@ -243,7 +244,7 @@ function Viewport({
   container: HTMLElement
   attach: AttachSlot
 }) {
-  const { dialogs, toasts } = useSyncExternalStore(store.subscribe, store.getSnapshot)
+  const { dialogs, toasts, menu } = useSyncExternalStore(store.subscribe, store.getSnapshot)
   const t = messages[locale].feedback
   return (
     <>
@@ -259,6 +260,12 @@ function Viewport({
           attach={attach}
         />
       ))}
+      {menu && (
+        <BodyBoundary key={menu.id} cancel={menu.cancel}>
+          <HostContextMenu entry={menu} container={container} locale={locale}
+            activeDialog={dialogs.at(-1)?.id} />
+        </BodyBoundary>
+      )}
       {createPortal(
         <Toast.Provider label={t.notifications} duration={5000} swipeDirection="right">
           {toasts.map(item => {

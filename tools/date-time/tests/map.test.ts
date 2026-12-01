@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cities, homeCamera, project, viewport, worldSize } from '../src/map/geometry'
+import { cities, homeCamera, project, transformCamera, viewport, worldSize } from '../src/map/geometry'
 import atlas from '../src/map/world.json'
 import { canonicalZone, zoneTime } from '../src/time'
 
@@ -42,6 +42,21 @@ test('the offline atlas retains land, ocean and date-line timezone boundaries', 
   for (const [id, lon, lat] of examples) {
     assert.ok(containsLocation(atlas.zones[id], lon, lat), id)
   }
+})
+
+test('pinching preserves the world point between moving fingers and respects the atlas zoom bounds', () => {
+  const size = { width: 800, height: 400 }
+  const from = { x: 220, y: 190 }
+  const to = { x: 270, y: 205 }
+  const start = { ...homeCamera, zoom: 2 }
+  const before = viewport(start, 2)
+  const next = transformCamera(start, size, { from, to, scale: 1.6 })
+  const after = viewport(next, 2)
+  assert.equal(next.zoom, 3.2)
+  assert.equal(before.left + from.x / size.width * before.width, after.left + to.x / size.width * after.width)
+  assert.equal(before.top + from.y / size.height * before.height, after.top + to.y / size.height * after.height)
+  assert.equal(transformCamera(next, size, { from, to, scale: 1000 }).zoom, 16)
+  assert.equal(transformCamera(next, size, { from, to, scale: 0.0001 }).zoom, 0.5)
 })
 
 test('all clickable map regions have clock rules in the shipped timezone database', () => {

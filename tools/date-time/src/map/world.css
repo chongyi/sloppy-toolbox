@@ -16,6 +16,8 @@
 }
 
 .dt-atlas-frame {
+  touch-action: none;
+  user-select: none;
   position: relative;
   width: 100%;
   aspect-ratio: 1.95;
@@ -29,7 +31,6 @@
   display: block;
   width: 100%;
   height: 100%;
-  touch-action: none;
   cursor: grab;
 }
 
@@ -119,6 +120,8 @@
 }
 
 .dt-atlas-details label { display: grid; gap: 4px; min-width: 0; }
+.dt-atlas-selection { display: flex; min-width: 0; align-items: end; gap: .4rem; }
+.dt-atlas-selection .ui-button--icon { width: 1.9rem; height: 1.9rem; flex: none; }
 .dt-atlas-details label > span, .dt-atlas-time small { font-size: .73rem; color: var(--muted-foreground); }
 .dt-atlas-details select {
   width: min(100%, 210px);
@@ -149,4 +152,9 @@
   .dt-atlas-controls button { height: 28px; width: 28px; }
   .dt-atlas-details select { width: min(165px, 100%); }
   .dt-atlas-time { text-align: left; }
+}
+
+/* 横屏保留画布外的滚动空间，用户能从地图旁继续浏览时间表。 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .dt-atlas-frame { min-height: 0; max-height: 50dvh; }
 }

@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { CalendarDays, Clock3, Globe2 } from 'lucide-react'
 import { defineTool, NavLink, Outlet, useToolHost } from '@sloppy/tools-dev-sdk'
-import { ToolHeader } from '@sloppy/ui-sdk'
+import { ToolHeader, ToolPage } from '@sloppy/ui-sdk'
 import { useI18n } from './lang'
 import { TimeZonePage } from './TimeZonePage'
 import { TimestampPage } from './TimestampPage'
@@ -18,7 +18,7 @@ function DateTimeLayout() {
   const { tool } = useToolHost()
   const { locale, t } = useI18n()
   return (
-    <div className="tool-page dt-tool">
+    <ToolPage className="dt-tool">
       <ToolHeader icon={tool.icon} title={tool.name[locale]} description={tool.description[locale]} />
       <nav className="dt-nav" aria-label={tool.name[locale]}>
         <NavLink to="/" end><Globe2 aria-hidden="true" />{t('zones')}</NavLink>
@@ -26,7 +26,7 @@ function DateTimeLayout() {
         <NavLink to="/calendar"><CalendarDays aria-hidden="true" />{t('calendar')}</NavLink>
       </nav>
       <Outlet />
-    </div>
+    </ToolPage>
   )
 }
 

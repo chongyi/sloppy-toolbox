@@ -99,20 +99,21 @@ test('deep links expand three nested categories and retain mobile navigation', a
   })
 
   await page.goto('/tools/hash/password')
-  await expect(page.getByRole('navigation', { name: '面包屑' })).toContainText('散列算法')
-
-  await page.getByRole('button', { name: '切换侧栏' }).click()
-  const sheet = page.getByRole('dialog')
-  await expect(sheet.getByRole('button', { name: '散列算法' })).toHaveAttribute(
-    'aria-expanded',
-    'true',
-  )
-  await sheet.getByRole('link', { name: 'Base64 编解码' }).click()
-  await expect(sheet).toBeHidden()
-  await expect(page).toHaveURL(/\/tools\/base64$/)
+  const crumbs = page.getByRole('navigation', { name: '面包屑' })
+  const nav = page.getByRole('navigation', { name: '工具导航' })
+  await expect(crumbs).toContainText('密码哈希')
+  await expect(nav.getByRole('link')).toHaveCount(1)
+  await expect(nav.locator('[aria-current="page"]')).toHaveCount(0)
+  await page.getByRole('button', { name: '标星工具', exact: true }).click()
+  await expect(nav.getByRole('link', { name: '哈希工具' })).toHaveAttribute('aria-current', 'page')
+  await nav.getByRole('link', { name: '主页' }).click()
+  await expect(nav.getByRole('link', { name: '主页' })).toHaveAttribute('aria-current', 'page')
 
   await page.goBack()
-  await expect(page.getByRole('navigation', { name: '面包屑' })).toContainText('密码哈希')
+  await expect(crumbs).toContainText('密码哈希')
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(crumbs).toContainText('散列算法')
+  await expect(nav.getByRole('button', { name: '散列算法' })).toHaveAttribute('aria-expanded', 'true')
 })
 
 test('incompatible and missing remotes leave the shell usable', async ({ page, request }) => {

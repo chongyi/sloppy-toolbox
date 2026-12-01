@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import {
   ArrowRight,
   BookOpen,
@@ -26,10 +26,11 @@ import {
   type ToolManifest,
   type ToolPageProps,
 } from '@sloppy/tools-dev-sdk'
-import { Button, InputGroup, InputGroupInput, Popover, Select, ToolIcon } from '@sloppy/ui-sdk'
+import { Button, InputGroup, InputGroupInput, Popover, ResponsiveGrid, Select, ToolIcon, ToolPage } from '@sloppy/ui-sdk'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@sloppy/ui-sdk/components/tabs'
 
 import { useI18n } from './lang'
+import { FavoriteOrderHandle, type SortPreview } from './FavoriteOrderHandle'
 import cover from './toolbox.webp'
 import './home.css'
 
@@ -42,11 +43,15 @@ function ToolCard({
   host,
   tags,
   favorite,
+  orderHandle,
+  preview,
 }: {
   tool: ToolManifest
   host: HostAPI
   tags: string[]
   favorite: boolean
+  orderHandle?: ReactNode
+  preview: SortPreview | null
 }) {
   const { locale, t } = useI18n()
   const url = toolPath(tool.id)
@@ -62,11 +67,14 @@ function ToolCard({
   }
 
   return (
-    <article className="st-tool-card">
+    <article className="st-tool-card" data-sort-id={orderHandle ? tool.id : undefined}
+      data-sort-source={preview?.source === tool.id || undefined}
+      data-sort-target={preview?.target === tool.id && preview.source !== tool.id || undefined}>
       <div className="st-card-top">
         <span className="st-card-icon" data-icon-name={tool.icon}>
           <ToolIcon name={tool.icon} size={24} />
         </span>
+        {orderHandle}
         <button
           className="st-star"
           aria-label={t(favorite ? 'unstar' : 'star') + ' · ' + tool.name[locale]}
@@ -137,6 +145,7 @@ function Home({ host }: ToolPageProps) {
   const [topicId, setTopicId] = useState('')
   const [slide, setSlide] = useState(0)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [sortPreview, setSortPreview] = useState<SortPreview | null>(null)
 
   const search = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLElement>(null)
@@ -192,7 +201,7 @@ function Home({ host }: ToolPageProps) {
   const rank = (id: string) => ranks.get(id) ?? Number.MAX_SAFE_INTEGER
 
   const term = query.trim().toLowerCase()
-  const matching = available
+  const matching = (view === 'favorites' ? tools : available)
     .filter(tool => {
       if (view !== 'all' && !order.includes(tool.id)) return false
       if (activeTopic && !activeTopic.tools.includes(tool.id)) return false
@@ -210,13 +219,20 @@ function Home({ host }: ToolPageProps) {
       ]
       return keywords.join(' ').toLowerCase().includes(term)
     })
-    .sort((a, b) => rank(a.id) - rank(b.id))
+    .sort((a, b) => (a.id === 'home' ? -1 : rank(a.id)) - (b.id === 'home' ? -1 : rank(b.id)))
+  const sortable = view === 'favorites' ? matching.filter(tool => tool.id !== 'home') : []
+
+  const showSortPreview = useCallback((value: SortPreview | null) => {
+    setSortPreview(previous =>
+      previous?.source === value?.source && previous?.target === value?.target ? previous : value,
+    )
+  }, [])
 
   const actualCount = (ids: string[]) => available.filter(tool => ids.includes(tool.id)).length
   const counts = {
     all: available.length,
     recent: actualCount(recent),
-    favorites: actualCount(favorites),
+    favorites: tools.filter(tool => favorites.includes(tool.id)).length,
   }
 
   const tabs = [
@@ -246,7 +262,7 @@ function Home({ host }: ToolPageProps) {
   const empty = view !== 'all' && !counts[view] && !term && !activeCount ? view : 'all'
 
   return (
-    <div className="st-home">
+    <ToolPage className="st-home">
       <header className="st-home-title">
         <h1>{t('title')}</h1>
         <span>
@@ -404,19 +420,23 @@ function Home({ host }: ToolPageProps) {
               </div>
             )}
 
-            <div className="st-card-grid">
+            <ResponsiveGrid columns={3} className="st-card-grid">
               {matching.map(tool => (
                 <ToolCard
                   key={tool.id}
                   tool={tool}
                   host={host}
                   favorite={favorites.includes(tool.id)}
+                  preview={view === 'favorites' ? sortPreview : null}
+                  orderHandle={sortable.length > 1 && tool.id !== 'home' ? (
+                    <FavoriteOrderHandle tool={tool} host={host} visible={sortable} onPreview={showSortPreview} />
+                  ) : undefined}
                   tags={groups
                     .filter(group => group.tools.includes(tool.id))
                     .map(group => group.name[locale])}
                 />
               ))}
-            </div>
+            </ResponsiveGrid>
 
             {!matching.length && (
               <div className="st-empty">
@@ -446,7 +466,7 @@ function Home({ host }: ToolPageProps) {
           </TabsContent>
         </Tabs>
       </section>
-    </div>
+    </ToolPage>
   )
 }
 

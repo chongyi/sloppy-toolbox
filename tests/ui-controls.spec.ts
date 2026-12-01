@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import type { ToolViewport } from '@sloppy/tools-dev-sdk'
 import { registerTestRemote } from './fixtures/test-remote'
 
 registerTestRemote(
@@ -112,4 +113,92 @@ test('composed primitives can veto Escape and then dismiss one layer at a time',
   await expect(trigger).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(opener).toBeFocused()
+})
+
+test('a remote can adapt its layout and declare window actions across navigation modes', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/tools/controls-lab/window')
+  const header = page.getByRole('navigation', { name: '面包屑' })
+  const nav = page.getByRole('navigation', { name: '工具导航' })
+  const draft = page.getByRole('textbox', { name: 'Draft' })
+  const save = page.getByRole('button', { name: 'Save draft' })
+  const saved = page.getByLabel('Saved draft')
+  const viewport = async (): Promise<ToolViewport> => JSON.parse(await page.getByTestId('viewport').innerText())
+  const columns = () => page.getByTestId('responsive-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+  await expect(header).toContainText('窗体编辑器')
+  await expect(save).toBeDisabled()
+  await expect.poll(columns).toBe(2)
+  const withSidebar = (await viewport()).contentRect
+  await page.getByRole('button', { name: '切换侧栏' }).click()
+  await expect.poll(async () => (await viewport()).contentRect.width).toBeGreaterThan(withSidebar.width)
+  await draft.fill('first draft')
+  await save.click()
+  await expect(saved).toHaveText('first draft')
+
+  for (const [width, height] of [[390, 844], [844, 390], [1024, 500]]) {
+    await page.setViewportSize({ width, height })
+    await expect.poll(async () => {
+      const snap = await viewport()
+      return [snap.width, snap.height, snap.navigationMode]
+    }).toEqual([width, height, 'tabbar'])
+    await expect(nav.getByRole('link')).toHaveCount(1)
+    await expect(draft).toHaveValue('first draft')
+    const bounds = (await viewport()).contentRect
+    expect(bounds.top).toBeGreaterThan(0)
+    expect(bounds.bottom).toBeLessThanOrEqual((await nav.boundingBox())!.y + 1)
+    if (width === 390) await expect.poll(columns).toBe(1)
+  }
+  await draft.fill('edited draft')
+  await page.getByRole('button', { name: '页面操作' }).click()
+  await page.getByRole('menuitem', { name: 'Save draft' }).click()
+  await expect(saved).toHaveText('edited draft')
+  await page.setViewportSize({ width: 1024, height: 501 })
+  await expect.poll(async () => (await viewport()).navigationMode).toBe('sidebar')
+  await expect(draft).toHaveValue('edited draft')
+  await page.getByRole('link', { name: 'Close editor' }).click()
+  await expect(header).toContainText('控件')
+  await expect(header).not.toContainText('窗体编辑器')
+  await expect(save).toHaveCount(0)
+})
+
+test.describe('touch viewport', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  test('the remote observes the visible content bounds separately from layout size', async ({ page }) => {
+    await page.goto('/tools/controls-lab/window')
+    const viewport = async (): Promise<ToolViewport> => JSON.parse(await page.getByTestId('viewport').innerText())
+    await expect.poll(async () => (await viewport()).touch).toBe(true)
+    expect((await viewport()).hover).toBe(false)
+    const initial = await viewport()
+    const session = await page.context().newCDPSession(page)
+    await session.send('Emulation.setPageScaleFactor', { pageScaleFactor: 2 })
+    await expect.poll(async () => (await viewport()).contentRect.height).toBeLessThan(initial.contentRect.height)
+    expect((await viewport()).width).toBe(initial.width)
+    expect((await viewport()).navigationMode).toBe('tabbar')
+  })
+})
+
+test('the fifth favorite can be dragged into the mobile tab bar', async ({ page }) => {
+  await page.setViewportSize({ width: 440, height: 900 })
+  await page.addInitScript(() => localStorage.setItem('sloppy-toolbox.preferences.v1', JSON.stringify({
+    locale: 'zh-CN', favorites: ['home', 'missing', 'hash', 'base64', 'text-length', 'date-time', 'controls-lab'],
+  })))
+  await page.goto('/')
+  const nav = page.getByRole('navigation', { name: '工具导航' })
+  const links = nav.getByRole('link')
+  await expect(links).toHaveText(['主页', '哈希工具', 'Base64 编解码', '文本长度计算', '日期与时间'])
+  await expect(nav.getByRole('group', { name: '已标星' }).getByRole('link')).toHaveCount(4)
+  const tabsFitOneRow = await links.evaluateAll(elements => {
+    const boxes = elements.map(el => el.getBoundingClientRect())
+    return boxes.every(box => box.top === boxes[0].top && box.width >= 44 && box.right <= innerWidth)
+  })
+  expect(tabsFitOneRow).toBe(true)
+  await page.getByRole('tab', { name: /已标星/ }).click()
+  const handle = page.getByRole('button', { name: '调整控件的顺序' })
+  await handle.evaluate(el => el.scrollIntoView({ block: 'end' }))
+  const target = page.getByRole('article').filter({ has: page.getByRole('heading', { name: '日期与时间' }) })
+  await handle.dragTo(target)
+  await expect(links).toHaveText(['主页', '哈希工具', 'Base64 编解码', '文本长度计算', '控件'])
+  await page.setViewportSize({ width: 1280, height: 820 })
+  await expect(nav.getByRole('region', { name: '已标星' }).getByRole('link'))
+    .toHaveText(['哈希工具', 'Base64 编解码', '文本长度计算', '控件', '日期与时间'])
 })

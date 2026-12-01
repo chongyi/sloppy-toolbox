@@ -1,4 +1,4 @@
-import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router'
 import {
   supportsToolApi,
@@ -12,7 +12,7 @@ import {
 import { Button } from '@sloppy/ui-sdk'
 import Shell from './Shell'
 import { messages } from './lang'
-import { createHost, markOpened, scopeHost, store } from './host'
+import { createHost, hostSession, markOpened, scopeHost, store } from './host'
 import { importPlugin, readRegistry, type RemoteTool } from './registry'
 import { FeedbackRoot, ToolFeedbackOutlet, useFeedbackStore } from './Feedback'
 import { FeedbackStore, type FeedbackScope } from './FeedbackStore'
@@ -77,25 +77,36 @@ function ActiveTool({
   const feedback = useFeedbackStore()
   const location = useLocation()
   const navigate = useNavigate()
+  const header = useMemo(() => hostSession(host).headers.createScope(), [host, location.pathname])
+  const currentHeader = useRef(header)
+
+  useLayoutEffect(() => {
+    currentHeader.current = header
+    header.mount()
+    return header.dispose
+  }, [header])
 
   useEffect(() => {
     // 远程模块可能在用户离开后才返回，只有当前挂载的工具可以激活它。
     let active = true
     let cleanup: void | (() => void)
     const scope = feedback.createScope()
-    const scopedHost = scopeHost(host, tool, scope.ui)
 
     Promise.resolve()
       .then(() => importPlugin(tool))
       .then(loaded => {
         if (!active) return
 
+        const scopedHost = scopeHost(host, tool, scope.ui, currentHeader.current.api)
         cleanup = loaded.activate?.(scopedHost)
         setActivation({ plugin: loaded, host: scopedHost, scope })
       })
       .catch(() => {
         scope.dispose()
-        if (active) setFailed(true)
+        if (active) {
+          currentHeader.current.dispose()
+          setFailed(true)
+        }
       })
 
     return () => {
@@ -105,15 +116,20 @@ function ActiveTool({
     }
   }, [tool, host, feedback])
 
+  const pageHost = useMemo(() => activation && (
+    activation.host.windowHeader === header.api
+      ? activation.host
+      : { ...activation.host, windowHeader: header.api }
+  ), [activation, header])
   if (failed) return <Status host={host} kind="load" retry={retry} />
-  if (!activation) return <Status host={host} kind="wait" />
-  const { plugin, host: scopedHost, scope } = activation
+  if (!activation || !pageHost) return <Status host={host} kind="wait" />
+  const { plugin, scope } = activation
 
   return (
-    <ToolProvider host={scopedHost}>
+    <ToolProvider host={pageHost}>
       <ToolRouter
         plugin={plugin}
-        host={scopedHost}
+        host={pageHost}
         basename={basename}
         location={location}
         go={navigate}
@@ -157,11 +173,14 @@ function ToolRoute({
 /** 加载注册清单，并根据当前路由在工作台中展示工具或加载状态。 */
 export default function App() {
   const navigate = useNavigate()
+  const location = useLocation()
 
   // 插件持有稳定的宿主对象，调用 navigate 时仍使用当前路由的导航函数。
   const navigateRef = useRef(navigate)
   navigateRef.current = navigate
   const [feedback] = useState(() => new FeedbackStore())
+  // A route change can reuse the active plugin, but each menu belongs to its opening page.
+  useLayoutEffect(() => () => feedback.cancelMenu(), [feedback, location.key])
   const [scope] = useState(() => feedback.createScope())
   const host = useMemo(
     () => createHost((path, options) => navigateRef.current(path, options), scope.ui),

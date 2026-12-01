@@ -105,20 +105,3 @@
   color: var(--destructive);
   font-size: 0.82rem;
 }
-
-.cal-date-menu {
-  display: grid;
-  gap: 0.1rem;
-  min-width: 10rem;
-  padding: 0.3rem;
-}
-
-.cal-date-menu button {
-  justify-content: start;
-  color: var(--foreground);
-}
-
-.cal-date-menu button:focus {
-  background: var(--accent);
-  color: var(--accent-foreground);
-}

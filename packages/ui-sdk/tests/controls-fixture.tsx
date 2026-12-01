@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
-import { defineTool, useHostUI } from '@sloppy/tools-dev-sdk'
-import { Popover, Select, Slider, Switch, Textarea } from '@sloppy/ui-sdk'
+import { defineTool, Link, useHostUI, useToolLocale, useToolViewport, useWindowHeader } from '@sloppy/tools-dev-sdk'
+import { Popover, ResponsiveGrid, Select, Slider, ToolPage, Switch, Textarea } from '@sloppy/ui-sdk'
 import * as RawSelect from '@sloppy/ui-sdk/components/select'
 import * as RawPopover from '@sloppy/ui-sdk/components/popover'
 
@@ -90,4 +90,27 @@ function Controls() {
     </section>
   )
 }
-export default defineTool(Controls)
+
+function WindowPage() {
+  const viewport = useToolViewport()
+  const locale = useToolLocale()
+  const [draft, setDraft] = useState('')
+  const [saved, setSaved] = useState('')
+  useWindowHeader({
+    title: locale === 'en' ? 'Window editor' : '窗体编辑器',
+    actions: [{ id: 'save', label: 'Save draft', disabled: !draft, onSelect: () => setSaved(draft) }],
+  })
+  return <ToolPage>
+    <ResponsiveGrid columns={2} data-testid="responsive-grid">
+      <label>Draft <input value={draft} onChange={e => setDraft(e.target.value)} /></label>
+      <output aria-label="Saved draft">{saved}</output>
+    </ResponsiveGrid>
+    <output data-testid="viewport">{JSON.stringify(viewport)}</output>
+    <Link to="/">Close editor</Link>
+  </ToolPage>
+}
+
+export default defineTool({ routes: [
+  { index: true, Component: Controls },
+  { path: 'window', Component: WindowPage },
+] })

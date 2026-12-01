@@ -1,14 +1,17 @@
-import { lazy, memo, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { useHostUI } from '@sloppy/tools-dev-sdk'
-import { Button, CopyButton, Input, Select } from '@sloppy/ui-sdk'
+import { Button, CopyButton, Input, ResponsiveGrid, Select } from '@sloppy/ui-sdk'
 import { useI18n } from './lang'
 import {
   DateTimeError, formatDateTime, formatLocalized, getSystemZone, ISO_PATTERN,
-  parseDateInput, unixSeconds, zoneCatalog, zoneTime,
+  parseDateInput, unixSeconds,
 } from './time'
 import { useClock } from './useClock'
 import { zoneOptions } from './zone-options'
+import { useZoneActions } from './ZoneActions'
+import { useManageZoneGroups } from './ZoneFilters'
+import { ZoneTable } from './ZoneTable'
 
 const WorldMap = lazy(() => import('./WorldMap'))
 const inputPattern = "yyyy-MM-dd'T'HH:mm:ss"
@@ -44,46 +47,10 @@ function TimeOverview({ ms, zone, live }: { ms: number; zone: string; live: bool
   )
 }
 
-const ZoneTable = memo(function ZoneTable({ ms }: { ms: number }) {
-  const { t, locale } = useI18n()
-  const [selected, setSelected] = useState<string[]>([])
-  const rows = useMemo(() => zoneCatalog(locale).map(region => ({
-    ...region, ...zoneTime(ms, region.id),
-  })), [locale, ms])
-  const options = useMemo(() => rows.map(row => ({
-    value: row.id,
-    label: row.name === row.id ? `${row.id} (UTC${row.offset})` : `${row.name} · ${row.id} (UTC${row.offset})`,
-    searchText: `${row.searchText} UTC${row.offset}`,
-  })), [rows])
-  const visible = selected.length ? rows.filter(row => selected.includes(row.id)) : rows
-  return (
-    <section className="dt-table-section" aria-labelledby="dt-table-title">
-      <header className="dt-section-heading">
-        <h2 id="dt-table-title">{t('allZones')}</h2>
-        <span>{t('count', { n: visible.length })}</span>
-      </header>
-      <Select multiple showSearch allowClear aria-label={t('filter')}
-        placeholder={t('filterHint')} value={selected} options={options} onChange={setSelected} />
-      <div className="dt-table-scroll" role="region" aria-labelledby="dt-table-title" tabIndex={0}>
-        <table aria-labelledby="dt-table-title">
-          <thead><tr>
-            <th scope="col">{t('zone')}</th><th scope="col">{t('time')}</th>
-            <th scope="col">{t('date')}</th><th scope="col">{t('offset')}</th>
-          </tr></thead>
-          <tbody>{visible.map(row => (
-            <tr key={row.id}>
-              <th scope="row">{row.name}{row.name !== row.id && <small>{row.id}</small>}</th>
-              <td>{row.time.slice(0, 5)}</td><td>{row.date}</td><td>UTC{row.offset}</td>
-            </tr>
-          ))}</tbody>
-        </table>
-      </div>
-    </section>
-  )
-})
-
 export function TimeZonePage() {
   const { locale, t } = useI18n()
+  const manageGroups = useManageZoneGroups()
+  const openZoneMenu = useZoneActions(manageGroups)
   const [zone, setZone] = useState(getSystemZone)
   const [fixed, setFixed] = useState<number | null>(null)
   const [draft, setDraft] = useState<string | null>(null)
@@ -114,7 +81,7 @@ export function TimeZonePage() {
 
   return (
     <div className="dt-zones">
-      <div className="dt-reference">
+      <ResponsiveGrid className="dt-reference">
         <div className="dt-field">
           <label htmlFor="dt-reference-time">{t('reference')}</label>
           <div className="dt-reference-input">
@@ -145,15 +112,16 @@ export function TimeZonePage() {
             </Button>
           ))}
         </div>}
-      </div>
+      </ResponsiveGrid>
       {!error && <>
         <Suspense fallback={<p className="dt-map-loading" role="status">{t('mapLoading')}</p>}>
-          <WorldMap epochMs={ms} locale={locale} live={live} />
+          <WorldMap epochMs={ms} locale={locale} live={live} onZoneMenu={openZoneMenu} />
         </Suspense>
         <TimeOverview ms={ms} zone={zone} live={live} />
       </>}
       <div hidden={!!error}>
-        <ZoneTable ms={live ? Math.floor(ms / 60000) * 60000 : ms} />
+        <ZoneTable ms={live ? Math.floor(ms / 60000) * 60000 : ms}
+          onZoneMenu={openZoneMenu} onManage={manageGroups} />
       </div>
     </div>
   )

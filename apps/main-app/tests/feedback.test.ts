@@ -123,3 +123,58 @@ test('toast handles update in place and stop accepting updates when dismissed or
   store.dismissToast(initial.id)
   assert.deepEqual(store.getSnapshot().toasts, [])
 })
+
+test('menus select enabled actions by their typed id across nested items', async () => {
+  const store = new FeedbackStore()
+  const scope = store.createScope()
+  const result: Promise<'open' | 'locked' | 'hidden' | 'copy' | null> = scope.ui.contextMenu.open({
+    anchor: { x: 10, y: 24 },
+    label: 'Actions',
+    items: [
+      { id: 'open', label: 'Open' },
+      { type: 'separator' },
+      { type: 'submenu', label: 'More', items: [
+        { id: 'locked', label: 'Locked', disabled: true },
+        { id: 'copy', label: { en: 'Copy', 'zh-CN': '复制' } },
+      ] },
+      { type: 'submenu', label: 'Unavailable', disabled: true, items: [
+        { id: 'hidden', label: 'Hidden' },
+      ] },
+    ],
+  })
+  const entry = store.getSnapshot().menu!
+  assert.equal(entry.owner, scope.id)
+  for (const id of ['unknown', 'locked', 'hidden']) {
+    entry.select(id)
+    assert.equal(store.getSnapshot().menu, entry)
+  }
+  entry.select('copy')
+  entry.cancel()
+  assert.equal(await result, 'copy')
+  assert.equal(store.getSnapshot().menu, null)
+})
+
+test('menu replacement, navigation and disposal cancel only the active request', async () => {
+  const store = new FeedbackStore()
+  const first = store.createScope()
+  const second = store.createScope()
+  const options = { anchor: { x: 0, y: 0 }, label: 'Actions', items: [{ id: 'ok', label: 'OK' }] }
+  const replaced = first.ui.contextMenu.open(options)
+  const stale = store.getSnapshot().menu!
+  const next = second.ui.contextMenu.open(options)
+  assert.equal(await replaced, null)
+  stale.select('ok')
+  stale.cancel()
+  first.dispose()
+  assert.equal(await first.ui.contextMenu.open(options), null)
+  assert.equal(store.getSnapshot().menu?.owner, second.id)
+  store.cancelMenu()
+  assert.equal(await next, null)
+  assert.equal(store.getSnapshot().menu, null)
+
+  const last = second.ui.contextMenu.open(options)
+  second.dispose()
+  second.dispose()
+  assert.equal(await last, null)
+  assert.equal(store.getSnapshot().menu, null)
+})

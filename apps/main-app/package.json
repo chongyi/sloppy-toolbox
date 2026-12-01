@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": { "dev": "vite", "build": "vite build" },
   "dependencies": {
+    "@base-ui/react": "^1.9.0",
     "@module-federation/runtime": "2.9.4",
     "@radix-ui/react-dialog": "^1.1.0",
     "@radix-ui/react-toast": "^1.2.0",

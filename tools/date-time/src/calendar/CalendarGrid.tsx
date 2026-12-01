@@ -1,4 +1,5 @@
 import { LocalDate } from '@js-joda/core'
+import { useToolViewport } from '@sloppy/tools-dev-sdk'
 import {
   memo, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState,
   type KeyboardEvent, type PointerEvent, type Ref,
@@ -7,10 +8,11 @@ import { gridDayInfo, MAX_DATE, MIN_DATE } from './core'
 import './grid.css'
 
 export type CalendarRange = { start: LocalDate; end: LocalDate }
-export type CalendarPoint = { x: number; y: number }
+type CalendarPoint = { x: number; y: number }
 export interface CalendarGridHandle {
   goTo(date: LocalDate): void
   focusDay(date: LocalDate): void
+  restoreMenuFocus(date: LocalDate, opener?: Element): void
 }
 type Locale = 'zh-CN' | 'en'
 interface CalendarGridProps {
@@ -106,6 +108,9 @@ const Week = memo(function Week({ index, locale, id, today, selected, rangeStart
 
 export function CalendarGrid(props: CalendarGridProps) {
   const { ref, locale, today, selected, range } = props
+  const { contentRect } = useToolViewport()
+  const boundsRef = useRef(contentRect)
+  boundsRef.current = contentRect
   const latest = useRef(props)
   latest.current = props
   const id = useId()
@@ -154,11 +159,16 @@ export function CalendarGrid(props: CalendarGridProps) {
     syncWindow()
   }
 
+  function focusDay(date: LocalDate) {
+    showDay(date, false)
+    grid.current?.focus({ preventScroll: true })
+  }
+
   useImperativeHandle(ref, () => ({
     goTo(date) { showDay(date, true) },
-    focusDay(date) {
-      showDay(date, false)
-      grid.current?.focus({ preventScroll: true })
+    focusDay,
+    restoreMenuFocus(date, opener) {
+      if (document.activeElement === (opener ?? grid.current)) focusDay(date)
     },
   }))
 
@@ -200,11 +210,9 @@ export function CalendarGrid(props: CalendarGridProps) {
   function geometry() {
     const box = scroll.current!
     const rect = box.getBoundingClientRect()
-    const host = box.closest('.shell-viewport')?.getBoundingClientRect()
-    const visual = window.visualViewport
-    const top = Math.max(rect.top, host?.top ?? 0, visual?.offsetTop ?? 0)
-    const bottom = Math.min(rect.top + box.clientHeight, host?.bottom ?? Infinity,
-      (visual?.offsetTop ?? 0) + (visual?.height ?? window.innerHeight))
+    const host = boundsRef.current
+    const top = Math.max(rect.top, host.top)
+    const bottom = Math.min(rect.top + box.clientHeight, host.bottom)
     return { box, rect, top, bottom }
   }
 
@@ -250,6 +258,7 @@ export function CalendarGrid(props: CalendarGridProps) {
   }
 
   function openMenu(kind: 'day' | 'range', selection: CalendarRange, point: CalendarPoint, day: LocalDate) {
+    grid.current?.focus({ preventScroll: true })
     setActive(day.toEpochDay())
     latest.current.onMenu(kind, selection, point, day)
   }

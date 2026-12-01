@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { LocalDate } from '@js-joda/core'
 import { ChevronLeft, ChevronRight, Ellipsis, LocateFixed } from 'lucide-react'
+import { useHostUI, type ContextMenuAnchor } from '@sloppy/tools-dev-sdk'
 import { Button } from '@sloppy/ui-sdk'
-import { CalendarGrid, type CalendarGridHandle, type CalendarPoint, type CalendarRange } from './CalendarGrid'
-import { DateMenu, type CalendarMenuState } from './DateMenu'
+import { CalendarGrid, type CalendarGridHandle, type CalendarRange } from './CalendarGrid'
 import { JumpControls } from './JumpControls'
+import { RelativeForm } from './RelativeForm'
 import { dayInfo, inRange, MAX_DATE, MIN_DATE, rangeStats, today as localToday } from './core'
+import { controlLabel } from './lang/controls'
 import { useI18n } from './messages'
 import './calendar.css'
 
 type Calculation = 'length' | 'weekends'
+type RangeReport = { kind: Calculation; range: CalendarRange }
+
+const dayActions = ['relative', 'select'] as const
+const rangeActions = ['length', 'weekends', 'exit'] as const
 
 // Format the calendar date itself regardless of the system's UTC offset.
 function civilDate(date: LocalDate) {
@@ -74,11 +80,12 @@ function DayOverview({ date, onJump }: { date: LocalDate; onJump(date: LocalDate
   )
 }
 
-function RangeResult({ range, kind }: { range: CalendarRange; kind: Calculation }) {
+function RangeResult({ report }: { report: RangeReport }) {
+  const { range, kind } = report
   const { locale, t } = useI18n()
   const stats = useMemo(() => rangeStats(range.start, range.end), [range])
   const result = useRef<HTMLElement>(null)
-  useEffect(() => { result.current?.focus() }, [kind])
+  useEffect(() => { result.current?.focus() }, [report])
 
   function count(n: number, unit: 'day' | 'week' | 'month' | 'weekend') {
     if (locale === 'en') return `${n} ${unit}${n === 1 ? '' : 's'}`
@@ -109,14 +116,14 @@ function RangeResult({ range, kind }: { range: CalendarRange; kind: Calculation 
 
 export default function CalendarPage() {
   const { t, locale, formatDate } = useI18n()
+  const { contextMenu, dialog } = useHostUI()
   const [today, setToday] = useState(() => localToday())
   const [selected, setSelected] = useState(() => today.isBefore(MIN_DATE) ? MIN_DATE : today.isAfter(MAX_DATE) ? MAX_DATE : today)
   const [month, setMonth] = useState(() => selected.withDayOfMonth(1))
   const [range, setRange] = useState<CalendarRange | null>(null)
-  const [result, setResult] = useState<Calculation | null>(null)
-  const [menu, setMenu] = useState<CalendarMenuState>(null)
+  const [report, setReport] = useState<RangeReport | null>(null)
   const grid = useRef<CalendarGridHandle>(null)
-  const menuDay = useRef(selected)
+  const menuRequest = useRef(0)
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>
@@ -133,7 +140,7 @@ export default function CalendarPage() {
     return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', refresh) }
   }, [])
 
-  const clearRange = useCallback(() => { setRange(null); setResult(null); setMenu(null) }, [])
+  const clearRange = useCallback(() => { setRange(null); setReport(null) }, [])
   function jump(date: LocalDate) {
     clearRange()
     setSelected(date)
@@ -148,21 +155,47 @@ export default function CalendarPage() {
     clearRange()
     setSelected(date)
   }, [clearRange])
-  const updateRange = useCallback((next: CalendarRange) => { setRange(next); setResult(null) }, [])
-  const openMenu = useCallback((kind: 'day' | 'range', next: CalendarRange, point: CalendarPoint, focusDay: LocalDate) => {
-    menuDay.current = focusDay
-    if (kind === 'day') {
-      selectDay(focusDay)
-      setMenu({ kind, point, date: focusDay })
-    } else {
-      setRange(next)
-      setMenu({ kind, point })
-    }
-  }, [selectDay])
+  const updateRange = useCallback((next: CalendarRange) => { setRange(next); setReport(null) }, [])
 
-  function closeMenu() {
-    setMenu(null)
-    grid.current?.focusDay(menuDay.current)
+  async function openMenu(kind: 'day' | 'range', next: CalendarRange, anchor: ContextMenuAnchor, date: LocalDate) {
+    const request = ++menuRequest.current
+    if (kind === 'day') selectDay(date)
+    else setRange(next)
+
+    const actions = kind === 'day' ? dayActions : rangeActions
+    const action = await contextMenu.open({
+      anchor,
+      label: controlLabel(kind === 'day' ? 'dayMenu' : 'rangeMenu'),
+      items: actions.map(id => ({ id, label: controlLabel(id) })),
+    })
+    if (!grid.current || request !== menuRequest.current) return
+    switch (action) {
+      case null:
+        // The host restores the opener on keyboard dismissal. A virtualized day may
+        // need scrolling back into view once its grid has regained focus.
+        grid.current.restoreMenuFocus(date, anchor instanceof Element ? anchor : undefined)
+        break
+      case 'relative': {
+        const result = await dialog.open<LocalDate>({
+          title: controlLabel('relative'),
+          render: ({ submit, cancel }) => <RelativeForm date={date} submit={submit} cancel={cancel} />,
+        })
+        if (result.status === 'submitted' && grid.current) jump(result.value)
+        break
+      }
+      case 'select':
+        updateRange({ start: date, end: date })
+        grid.current.focusDay(date)
+        break
+      case 'length':
+      case 'weekends':
+        setReport({ kind: action, range: next })
+        break
+      case 'exit':
+        clearRange()
+        grid.current.focusDay(date)
+        break
+    }
   }
 
   const civilMonth = civilDate(month)
@@ -170,7 +203,7 @@ export default function CalendarPage() {
 
   return (
     <div className="cal-page" onKeyDown={event => {
-      if (event.key === 'Escape' && range && !menu && !event.defaultPrevented && event.currentTarget.contains(event.target as Node)) {
+      if (event.key === 'Escape' && range && !event.defaultPrevented && event.currentTarget.contains(event.target as Node)) {
         event.preventDefault()
         clearRange()
         grid.current?.focusDay(range.end)
@@ -198,27 +231,17 @@ export default function CalendarPage() {
             onExitRange={clearRange} onVisibleMonth={setMonth} />
           <div className="cal-grid-help">
             <p>{t(range ? 'selecting' : 'instructions')}</p>
-            {range && <Button variant="outline" size="sm" onClick={event => {
-              const box = event.currentTarget.getBoundingClientRect()
-              menuDay.current = range.end
-              setMenu({ kind: 'range', point: { x: box.left, y: box.bottom } })
-            }}><Ellipsis />{t('rangeActions')}</Button>}
+            {range && <Button variant="outline" size="sm" aria-haspopup="menu"
+              onClick={event => void openMenu('range', range, event.currentTarget, range.end)}>
+              <Ellipsis />{t('rangeActions')}
+            </Button>}
           </div>
         </section>
         <div className="cal-side">
-          {range && result && <RangeResult range={range} kind={result} />}
+          {report && <RangeResult report={report} />}
           <DayOverview date={selected} onJump={jump} />
         </div>
       </div>
-      <DateMenu menu={menu} onClose={closeMenu} onJump={jump} onStartRange={date => {
-        setMenu(null)
-        setSelected(date)
-        updateRange({ start: date, end: date })
-        grid.current?.focusDay(date)
-      }} onCalculate={kind => { setMenu(null); setResult(kind) }} onExitRange={() => {
-        clearRange()
-        grid.current?.focusDay(menuDay.current)
-      }} />
     </div>
   )
 }

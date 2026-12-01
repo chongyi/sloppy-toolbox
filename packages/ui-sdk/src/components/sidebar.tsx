@@ -14,6 +14,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from './sheet'
 
 const breakpoint = '(max-width: 767px)'
 const isMobileScreen = () => window.matchMedia(breakpoint).matches
+const subscribeControlled = () => () => {}
 
 function subscribeScreen(notify: () => void) {
   const query = window.matchMedia(breakpoint)
@@ -41,9 +42,15 @@ export function useSidebar() {
 }
 
 /** 分别管理桌面侧栏与移动抽屉的展开状态，并提供 Ctrl/Cmd+B 快捷键。 */
-export function SidebarProvider({ children, ...props }: HTMLAttributes<HTMLDivElement>) {
+export function SidebarProvider({
+  children, isMobile: controlledMobile, mobileShortcut = true, ...props
+}: HTMLAttributes<HTMLDivElement> & { isMobile?: boolean; mobileShortcut?: boolean }) {
   const id = useId()
-  const isMobile = useSyncExternalStore(subscribeScreen, isMobileScreen, () => false)
+  const isMobile = useSyncExternalStore(
+    controlledMobile === undefined ? subscribeScreen : subscribeControlled,
+    () => controlledMobile ?? isMobileScreen(),
+    () => controlledMobile ?? false,
+  )
   const [open, setOpen] = useState(true)
   const [openMobile, setOpenMobile] = useState(false)
 
@@ -58,6 +65,7 @@ export function SidebarProvider({ children, ...props }: HTMLAttributes<HTMLDivEl
   }
 
   useEffect(() => {
+    if (isMobile && !mobileShortcut) return
     function onKeyDown(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') {
         // 在编辑区域保留浏览器或编辑器自己的快捷键。
@@ -75,7 +83,7 @@ export function SidebarProvider({ children, ...props }: HTMLAttributes<HTMLDivEl
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [isMobile])
+  }, [isMobile, mobileShortcut])
 
   return (
     <SidebarContext.Provider

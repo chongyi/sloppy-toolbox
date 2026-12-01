@@ -43,6 +43,21 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@sloppy/ui-sdk/compone
 
 同样的入口约定适用于 `select`、`combobox`、`popover`、`tooltip`、`button-group`、`input-group`、`textarea`、`slider`、`switch`、`progress` 和 `form`。宿主负责加载字体、主题令牌和基础样式。控件在自己的模块导入专属 CSS，构建套件将样式写入各工具的版本目录。工具作者按需从 SDK 导入组件即可。
 
+## 响应式工具布局
+
+`ToolPage` 提供与宿主主题一致的页面宽度和内边距，同时建立名为 `tool-page` 的 CSS 查询容器。`ResponsiveGrid` 根据分配到的宽度排成一、二或三栏，适用于工具页面及嵌入的小面板。组件从 `@sloppy/ui-sdk` 导入。
+
+```tsx
+<ToolPage>
+  <ResponsiveGrid columns={2}>
+    <InputPanel />
+    <PreviewPanel />
+  </ResponsiveGrid>
+</ToolPage>
+```
+
+两栏布局在容器宽度达到 38rem 时展开。`columns={3}` 在 54rem 起展开第三栏。需要计算可见高度时可配合宿主视口订阅。[工具开发指南](tool-development.md#窗体视口与手势)
+
 ## 表单和状态
 
 两种写法共用 React Hook Form 的校验、字段布局和提交行为。下面的配置也可改写为 JSX 子元素 `<Form.Text name="name" label="名称" rules={{ required: '请输入名称' }} />`。
@@ -121,3 +136,41 @@ try {
 ```
 
 调用 `notice.dismiss()` 可主动关闭通知。离开工具后，宿主取消该工具显示中及排队中的弹窗，移除加载通知，旧句柄失效。已经显示的短通知按正常时限消失。工具自己启动的 Worker、网络请求或订阅仍由工具清理。
+
+## 右键菜单
+
+通过 `useHostUI().contextMenu.open()` 打开菜单。右键或长按时可以传视口坐标，键盘或按钮触发时可以传 DOM 元素。下面的「显示选项」按钮支持两种入口，选中后返回动作 ID。
+
+```tsx
+import { useState } from 'react'
+import { useHostUI, type ContextMenuAnchor } from '@sloppy/tools-dev-sdk'
+
+function DisplayOptions() {
+  const { contextMenu } = useHostUI()
+  const [compact, setCompact] = useState(false)
+
+  async function choose(anchor: ContextMenuAnchor) {
+    const action = await contextMenu.open({
+      anchor,
+      label: '显示选项',
+      items: [
+        { id: 'compact', label: '紧凑显示', disabled: compact },
+        { id: 'comfortable', label: '宽松显示', disabled: !compact },
+      ],
+    })
+    if (action !== null) setCompact(action === 'compact')
+  }
+
+  return <button type="button" aria-haspopup="menu"
+    onClick={event => void choose(event.currentTarget)}
+    onContextMenu={event => {
+      event.preventDefault()
+      event.currentTarget.focus()
+      void choose({ x: event.clientX, y: event.clientY })
+    }}>显示选项</button>
+}
+```
+
+动作 ID 在同一棵菜单树内应唯一。使用 `{ type: 'separator' }` 插入分隔线，使用 `{ type: 'submenu', label, items }` 组合子菜单。菜单和条目的 `label` 可以是字符串或双语文案。可选的 `icon` 接受装饰性 SVG 图标组件，例如 Lucide 的 `Copy`，每条动作仍需提供文字。
+
+宿主一次显示一份菜单。关闭、被新菜单替换或离开当前工具页面时，待处理的调用返回 `null`。菜单也可以从宿主弹窗内打开，按 Escape 会先关闭当前一级菜单。此接口属于内部开发协议 v1，独立发布依赖它的插件时，应先部署支持该接口的宿主，再更新插件注册清单。

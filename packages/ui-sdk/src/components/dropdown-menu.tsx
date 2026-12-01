@@ -6,7 +6,12 @@ import { cn } from '../lib/utils'
 
 export const DropdownMenu = Menu.Root
 export const DropdownMenuTrigger = Menu.Trigger
+export const DropdownMenuGroup = Menu.Group
 export const DropdownMenuRadioGroup = Menu.RadioGroup
+
+export function DropdownMenuItem({ className, ...props }: ComponentPropsWithoutRef<typeof Menu.Item>) {
+  return <Menu.Item {...props} className={cn('ui-menu-item', className)} />
+}
 
 /** 将菜单内容挂载到 Portal，避免被触发器所在的滚动容器裁切。 */
 export function DropdownMenuContent({

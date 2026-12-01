@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import type {
   AlertOptions,
   ConfirmOptions,
+  ContextMenuItem,
+  ContextMenuOptions,
   CustomDialogOptions,
   DialogAPI,
   DialogOptions,
@@ -42,9 +44,19 @@ export interface ToastEntry {
   revision: number
 }
 
+export interface ContextMenuEntry {
+  id: number
+  owner: symbol
+  options: ContextMenuOptions
+  opener: HTMLElement | null
+  select(id: string): void
+  cancel(): void
+}
+
 interface Snapshot {
   dialogs: DialogEntry[]
   toasts: ToastEntry[]
+  menu: ContextMenuEntry | null
 }
 
 export interface FeedbackScope {
@@ -60,12 +72,28 @@ function opener() {
   return document.activeElement instanceof HTMLElement ? document.activeElement : null
 }
 
+function findMenuAction<Id extends string>(
+  items: readonly ContextMenuItem<Id>[],
+  id: string,
+): Id | undefined {
+  for (const item of items) {
+    if (item.type === 'separator' || item.disabled) continue
+    if (item.type === 'submenu') {
+      const match = findMenuAction(item.items, id)
+      if (match !== undefined) return match
+    } else if (item.id === id) {
+      return item.id
+    }
+  }
+}
+
 /** 每个宿主一份。顶层与每个父弹窗各有一条队列，当前分支上的父内容保持挂载。 */
 export class FeedbackStore {
   private sequence = 0
   private roots: Request[] = []
+  private menu: { entry: ContextMenuEntry; resolveCancellation(): void } | null = null
   private listeners = new Set<() => void>()
-  private snapshot: Snapshot = { dialogs: [], toasts: [] }
+  private snapshot: Snapshot = { dialogs: [], toasts: [], menu: null }
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener)
@@ -83,7 +111,7 @@ export class FeedbackStore {
       dialogs.push(current.frame)
       current = current.children[0]
     }
-    this.snapshot = { dialogs, toasts }
+    this.snapshot = { dialogs, toasts, menu: this.menu?.entry ?? null }
     this.listeners.forEach(listener => listener())
   }
 
@@ -99,6 +127,8 @@ export class FeedbackStore {
     )
     if (next.length !== this.snapshot.toasts.length) this.publish(next)
   }
+
+  cancelMenu = () => this.menu?.entry.cancel()
 
   createScope(): FeedbackScope {
     const id = Symbol('feedback scope')
@@ -208,10 +238,44 @@ export class FeedbackStore {
         }
       }
 
+    const openMenu = <Id extends string>(options: ContextMenuOptions<Id>): Promise<Id | null> => {
+      if (!active) return Promise.resolve(null)
+      const previous = this.menu
+      let origin = opener()
+      if (typeof HTMLElement !== 'undefined' && options.anchor instanceof HTMLElement) {
+        origin = options.anchor
+      } else if (previous && origin?.closest('[role="menu"]')) {
+        origin = previous.entry.opener
+      }
+      return new Promise(resolve => {
+        const finish = (result: Id | null) => {
+          if (this.menu?.entry !== entry) return
+          this.menu = null
+          resolve(result)
+          this.publish()
+        }
+        const entry: ContextMenuEntry = {
+          id: ++this.sequence,
+          owner: id,
+          options,
+          opener: origin,
+          select: action => {
+            const match = findMenuAction(options.items, action)
+            if (match !== undefined) finish(match)
+          },
+          cancel: () => finish(null),
+        }
+        previous?.resolveCancellation()
+        this.menu = { entry, resolveCancellation: () => resolve(null) }
+        this.publish()
+      })
+    }
+
     return {
       id,
       ui: {
         dialog: createDialog(),
+        contextMenu: { open: openMenu },
         toast: {
           success: toast('success'),
           info: toast('info'),
@@ -223,6 +287,10 @@ export class FeedbackStore {
       dispose: () => {
         if (!active) return
         active = false
+        if (this.menu?.entry.owner === id) {
+          this.menu.resolveCancellation()
+          this.menu = null
+        }
         // 所有子弹窗继承同一个 owner，逐棵取消并结算尚在队列中的请求。
         for (const node of this.roots.filter(item => item.frame.owner === id)) {
           this.roots.splice(this.roots.indexOf(node), 1)
