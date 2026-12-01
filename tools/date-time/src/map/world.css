@@ -1,0 +1,152 @@
+.dt-atlas {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.dt-atlas-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.dt-atlas-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.95;
+  min-height: 210px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #cfdfdb;
+}
+
+.dt-atlas-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.dt-atlas-frame[data-dragging="true"] .dt-atlas-svg { cursor: grabbing; }
+.dt-atlas-regions path { stroke: #667e76; stroke-width: .44px; vector-effect: non-scaling-stroke; }
+.dt-atlas-regions .dt-atlas-active { fill: #6c9d96; stroke: #325e5a; }
+.dt-atlas-regions path:hover { fill: #8cb5a8; }
+.dt-atlas-water { fill: #e1eeed; fill-opacity: .69; }
+.dt-atlas-coast { stroke: #748e85; stroke-width: .6px; vector-effect: non-scaling-stroke; }
+.dt-atlas-grid line { stroke: #78958e; stroke-opacity: .34; stroke-width: .55px; stroke-dasharray: 2 4; vector-effect: non-scaling-stroke; }
+.dt-atlas-svg:focus-visible { outline: 3px solid var(--ring); outline-offset: -3px; }
+
+.dt-atlas-controls {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  display: flex;
+  overflow: hidden;
+  border: 1px solid #8ba69e;
+  border-radius: 7px;
+  background: #f8fcf8;
+  box-shadow: 0 2px 6px #34574c24;
+}
+
+.dt-atlas-controls button {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 30px;
+  border: 0;
+  background: transparent;
+  color: #284f4a;
+  cursor: pointer;
+}
+
+.dt-atlas-controls button + button { border-left: 1px solid #d1dfd8; }
+.dt-atlas-controls button:disabled { color: #91a6a0; cursor: default; }
+.dt-atlas-controls button:hover:enabled { background: #e2eee6; }
+.dt-atlas-controls svg { width: 15px; height: 15px; stroke-width: 2; }
+.dt-atlas-controls button:focus-visible { outline: 2px solid #286559; outline-offset: -3px; }
+
+.dt-atlas-label {
+  position: absolute;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 4px;
+  align-items: baseline;
+  padding: 3px 6px 4px;
+  transform: translate(-50%, calc(-100% - 5px));
+  border: 1px solid #567a6f;
+  border-radius: 4px;
+  background: #f8fcf5f5;
+  color: #193f37;
+  text-align: left;
+  line-height: 1.15;
+  box-shadow: 0 1px 3px #29473b26;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dt-atlas-label::after {
+  content: '';
+  position: absolute;
+  top: calc(100% + 2px);
+  left: calc(50% - 2px);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #345d52;
+  box-shadow: 0 0 0 1.5px #fffae8;
+}
+
+.dt-atlas-label:focus-visible { outline: 2px solid #24594e; outline-offset: 2px; }
+.dt-atlas-label[aria-pressed="true"] { color: #f4faf4; border-color: #24544b; background: #315f56; }
+.dt-atlas-city { grid-column: 1 / -1; font: 600 10px/1.4 var(--font-ui); }
+.dt-atlas-label strong { font: 600 13px/1.15 var(--font-code); }
+.dt-atlas-label small { font: 400 10px/1.15 var(--font-code); }
+
+.dt-atlas-details {
+  display: flex;
+  justify-content: space-between;
+  gap: 9px 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  padding: 10px 13px;
+}
+
+.dt-atlas-details label { display: grid; gap: 4px; min-width: 0; }
+.dt-atlas-details label > span, .dt-atlas-time small { font-size: .73rem; color: var(--muted-foreground); }
+.dt-atlas-details select {
+  width: min(100%, 210px);
+  text-overflow: ellipsis;
+  font: 500 .82rem var(--font-code);
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--input);
+  border-radius: 4px;
+  padding: 3px 4px;
+}
+
+.dt-atlas-time { display: grid; gap: 2px; text-align: right; font-variant-numeric: tabular-nums; }
+.dt-atlas-time strong { color: var(--foreground); font: 600 1.15rem var(--font-code); }
+.dt-atlas-credits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 5px;
+  padding: 0 13px 9px;
+  font-size: .66rem;
+  color: var(--muted-foreground);
+}
+.dt-atlas-credits button { padding: 0; border: 0; background: transparent; font: inherit; cursor: pointer; }
+.dt-atlas-credits a, .dt-atlas-credits button { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+@media (max-width: 570px) {
+  .dt-atlas-controls { right: 6px; top: 6px; }
+  .dt-atlas-controls button { height: 28px; width: 28px; }
+  .dt-atlas-details select { width: min(165px, 100%); }
+  .dt-atlas-time { text-align: left; }
+}

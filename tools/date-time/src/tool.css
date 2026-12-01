@@ -1,0 +1,116 @@
+.dt-tool, .dt-zones {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.dt-tool > .tool-header { margin: 0; }
+.dt-tool .ui-tool-icon { background: var(--tool-green-bg); color: var(--tool-green-fg); }
+.dt-nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; border-bottom: 1px solid var(--border); }
+.dt-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .35rem .05rem .7rem;
+  color: var(--muted-foreground);
+  font-size: .9rem;
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+  text-decoration: none;
+}
+.dt-nav a[aria-current="page"] { color: var(--primary); border-color: currentColor; }
+.dt-nav svg { width: 1rem; height: 1rem; }
+.dt-reference {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: end;
+  gap: .8rem 1.4rem;
+}
+.dt-field { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-width: 0; gap: .4rem; }
+.dt-field > label, .dt-values dt {
+  color: var(--muted-foreground);
+  font-size: .8rem;
+  font-weight: 600;
+}
+.dt-reference-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-width: 0;
+  gap: .4rem;
+}
+.dt-reference-input input { font-variant-numeric: tabular-nums; }
+.dt-validation {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .55rem;
+  color: var(--destructive);
+  font-size: .87rem;
+}
+.dt-map-loading {
+  display: grid;
+  min-height: 17rem;
+  place-items: center;
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.dt-overview, .dt-table-section { min-width: 0; display: grid; gap: .9rem; }
+.dt-zones h2 {
+  margin: 0;
+  font-size: 1.12rem;
+  line-height: 1.35;
+  font-weight: 650;
+}
+.dt-values { margin: 0; border-block: 1px solid var(--border); }
+.dt-value, .dt-value dd { display: flex; align-items: center; gap: 1rem; }
+.dt-value { padding: .6rem .15rem; }
+.dt-value + .dt-value { border-top: 1px solid var(--border); }
+.dt-value dt { flex: 0 0 clamp(10rem, 24%, 15rem); }
+.dt-value dd { margin: 0; flex: 1; justify-content: space-between; min-width: 0; }
+.dt-value dd span:first-child {
+  font-family: var(--font-code);
+  overflow-wrap: anywhere;
+  font-size: .9rem;
+}
+.dt-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.dt-section-heading > span { font-size: .8rem; color: var(--muted-foreground); }
+.dt-table-scroll {
+  max-height: 30rem;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.dt-table-scroll table { width: 100%; border-spacing: 0; border-collapse: separate; text-align: left; }
+.dt-table-scroll td, .dt-table-scroll th { padding: .65rem 1rem; white-space: nowrap; }
+.dt-table-scroll thead th {
+  position: sticky;
+  top: 0;
+  color: var(--muted-foreground);
+  background: var(--muted);
+  border-bottom: 1px solid var(--border);
+  font-size: .78rem;
+}
+.dt-table-scroll tbody th { font-size: .88rem; font-weight: 600; }
+.dt-table-scroll tbody small { display: block; color: var(--muted-foreground); font-weight: 400; }
+.dt-table-scroll td { font-family: var(--font-code); font-size: .83rem; }
+.dt-table-scroll tbody tr + tr > * { border-top: 1px solid var(--border); }
+.dt-table-scroll tbody tr:hover { background: var(--muted); }
+@media (max-width: 850px) {
+  .dt-reference { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .dt-tool, .dt-zones { gap: 1.1rem; }
+  .dt-value { display: grid; gap: .25rem; }
+  .dt-table-scroll td, .dt-table-scroll th { padding: .55rem .6rem; }
+  .dt-table-scroll tbody th {
+    min-width: 7.5rem;
+    max-width: 11rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .dt-nav { gap: .2rem .85rem; }
+}

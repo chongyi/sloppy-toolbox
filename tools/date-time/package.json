@@ -1,0 +1,22 @@
+{
+  "name": "@sloppy/tool-date-time",
+  "version": "1.1.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@js-joda/core": "6.3.2",
+    "@js-joda/timezone": "3.2.1",
+    "@sloppy/tools-dev-sdk": "workspace:*",
+    "@sloppy/ui-sdk": "workspace:*",
+    "lucide-react": "catalog:",
+    "react": "catalog:",
+    "tyme4ts": "1.5.6"
+  },
+  "devDependencies": {
+    "@sloppy/plugin-build-kit": "workspace:*"
+  }
+}

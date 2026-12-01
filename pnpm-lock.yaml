@@ -216,6 +216,34 @@ importers:
         specifier: workspace:*
         version: link:../../packages/plugin-build-kit
 
+  tools/date-time:
+    dependencies:
+      '@js-joda/core':
+        specifier: 6.3.2
+        version: 6.3.2
+      '@js-joda/timezone':
+        specifier: 3.2.1
+        version: 3.2.1(@js-joda/core@6.3.2)
+      '@sloppy/tools-dev-sdk':
+        specifier: workspace:*
+        version: link:../../packages/tools-dev-sdk
+      '@sloppy/ui-sdk':
+        specifier: workspace:*
+        version: link:../../packages/ui-sdk
+      lucide-react:
+        specifier: 'catalog:'
+        version: 0.468.0(react@19.3.1)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      tyme4ts:
+        specifier: 1.5.6
+        version: 1.5.6
+    devDependencies:
+      '@sloppy/plugin-build-kit':
+        specifier: workspace:*
+        version: link:../../packages/plugin-build-kit
+
   tools/example-tool:
     dependencies:
       '@sloppy/tools-dev-sdk':
@@ -513,6 +541,14 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@js-joda/core@6.3.2':
+    resolution: {integrity: sha512-BVsYu84Gut8YTNR1v5/PnifmqXv4SVcfA/hVIM/mXADZfIocip/DfNppBtv+4am5hGH1XuH6FSoU8OHkBvZMeA==}
+
+  '@js-joda/timezone@3.2.1':
+    resolution: {integrity: sha512-0a0y7kcaIrbEGyOozsbqO25ac64PEDQNezXnOmmmrWww93LgKQrHERoey0Kt85LbEkjyLTfChOWM1pJ1fAVSfQ==}
+    peerDependencies:
+      '@js-joda/core': '>=5.7.0'
 
   '@module-federation/dts-plugin@2.9.4':
     resolution: {integrity: sha512-vh2cVdYx356nFXdLDXsW4F5Eh4NWRZp92hfeX1v3kYEikQ0VsXaxVIY6i0zdDouOcT/+YNIahP9OEOI2agOXEg==}
@@ -1451,6 +1487,9 @@ packages:
     engines: {node: '>=18.0.0'}
     hasBin: true
 
+  tyme4ts@1.5.6:
+    resolution: {integrity: sha512-duqoMhKeqTta5/e62fz6Vov1mulM6QLhbpkTvsUBF185zjfyxlmoxLaCrp94p66Q7w72yqE3RSO/7GnCY3pyLA==}
+
   typescript@5.9.3:
     resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
     engines: {node: '>=14.17'}
@@ -1703,6 +1742,12 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@js-joda/core@6.3.2': {}
+
+  '@js-joda/timezone@3.2.1(@js-joda/core@6.3.2)':
+    dependencies:
+      '@js-joda/core': 6.3.2
 
   '@module-federation/dts-plugin@2.9.4(typescript@5.9.3)':
     dependencies:
@@ -2573,6 +2618,8 @@ snapshots:
       esbuild: 0.28.2
     optionalDependencies:
       fsevents: 2.3.3
+
+  tyme4ts@1.5.6: {}
 
   typescript@5.9.3: {}
 

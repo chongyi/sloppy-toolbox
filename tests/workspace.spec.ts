@@ -26,7 +26,7 @@ test('directory filtering, collections, recent visits and stars', async ({ page 
 
   await page.goto('/')
   const cards = page.getByRole('article')
-  await expect(cards).toHaveCount(3)
+  await expect(cards).toHaveCount(4)
   expect(entries).toHaveLength(1)
   expect(entries[0]).toContain('/plugins/home/')
 
@@ -140,7 +140,7 @@ test('incompatible and missing remotes leave the shell usable', async ({ page, r
   await page.getByRole('button', { name: '重试' }).click()
   await expect(page.getByLabel('UTF-8 文本', { exact: true })).toBeVisible()
   await nav.getByRole('link', { name: '主页' }).click()
-  await expect(page.getByRole('article')).toHaveCount(3)
+  await expect(page.getByRole('article')).toHaveCount(4)
 })
 
 test('the toolbar and home tabs support keyboard-only navigation', async ({ page }) => {

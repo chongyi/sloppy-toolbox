@@ -1,4 +1,4 @@
-import { Binary, Blocks, Check, Clipboard, Fingerprint, House, ScanText } from 'lucide-react'
+import { Binary, Blocks, CalendarClock, Check, Clipboard, Fingerprint, House, ScanText } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Button } from './components/button'
@@ -28,7 +28,7 @@ export * from './components/dropdown-menu'
 export { cn } from './lib/utils'
 export * from './form'
 
-const icons = { home: House, base64: Binary, text: ScanText, hash: Fingerprint }
+const icons = { home: House, base64: Binary, text: ScanText, hash: Fingerprint, 'date-time': CalendarClock }
 
 /** 显示工具清单指定的装饰图标，未识别的名称使用通用工具图标。 */
 export function ToolIcon({ name, size = 20 }: { name: string; size?: number }) {

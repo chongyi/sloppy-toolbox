@@ -1,0 +1,124 @@
+.cal-jump-controls,
+.cal-picker-triggers,
+.cal-search-form,
+.cal-relative-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cal-jump-controls,
+.cal-picker-triggers {
+  flex-wrap: wrap;
+}
+
+.cal-search-form {
+  min-width: 0;
+  flex: 1 1 15rem;
+}
+
+.cal-search-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.cal-search-field svg {
+  position: absolute;
+  top: 50%;
+  left: 0.7rem;
+  transform: translateY(-50%);
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.cal-search-field input {
+  padding-inline-start: 2.15rem;
+}
+
+.cal-picker,
+.cal-relative-form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.cal-picker {
+  width: min(18rem, calc(100vw - 3.3rem));
+}
+
+.cal-picker > button {
+  justify-self: end;
+}
+
+.cal-picker-fields,
+.cal-relative-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.cal-picker-fields label,
+.cal-relative-fields label {
+  display: grid;
+  min-width: 0;
+  gap: 0.3rem;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.cal-picker-fields select,
+.cal-relative-fields select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.45rem;
+  border: 1px solid var(--input);
+  border-radius: 7px;
+  padding-inline: 0.45rem;
+  color: var(--foreground);
+  background: var(--background);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.cal-relative-base {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+}
+
+.cal-relative-base time {
+  color: var(--foreground);
+  font-family: var(--font-code);
+}
+
+.cal-relative-actions {
+  justify-content: end;
+}
+
+.cal-control-error {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--destructive);
+  font-size: 0.82rem;
+}
+
+.cal-date-menu {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 10rem;
+  padding: 0.3rem;
+}
+
+.cal-date-menu button {
+  justify-content: start;
+  color: var(--foreground);
+}
+
+.cal-date-menu button:focus {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}

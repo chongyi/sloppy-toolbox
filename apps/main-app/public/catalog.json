@@ -1,5 +1,5 @@
 {
-  "order": ["base64", "text-length", "hash"],
+  "order": ["base64", "text-length", "hash", "date-time"],
   "dimensions": [
     {
       "id": "purpose",
@@ -11,7 +11,8 @@
           "name": { "zh-CN": "分析统计", "en": "Analysis" },
           "tools": ["text-length"]
         },
-        { "id": "verify", "name": { "zh-CN": "校验验证", "en": "Verification" }, "tools": ["hash"] }
+        { "id": "verify", "name": { "zh-CN": "校验验证", "en": "Verification" }, "tools": ["hash"] },
+        { "id": "time-conversion", "name": { "zh-CN": "时间换算", "en": "Time conversion" }, "tools": ["date-time"] }
       ]
     },
     {
@@ -23,7 +24,8 @@
           "name": { "zh-CN": "文本", "en": "Text" },
           "tools": ["base64", "text-length", "hash"]
         },
-        { "id": "password", "name": { "zh-CN": "密码", "en": "Passwords" }, "tools": ["hash"] }
+        { "id": "password", "name": { "zh-CN": "密码", "en": "Passwords" }, "tools": ["hash"] },
+        { "id": "date-time", "name": { "zh-CN": "日期时间", "en": "Dates and times" }, "tools": ["date-time"] }
       ]
     }
   ],
@@ -35,7 +37,7 @@
         "zh-CN": "从文本编码到摘要校验，常用的开发工具都在这里。",
         "en": "Encode text, count characters and verify hashes in your browser."
       },
-      "tools": ["base64", "text-length", "hash"]
+      "tools": ["base64", "text-length", "hash", "date-time"]
     },
     {
       "id": "unicode",
